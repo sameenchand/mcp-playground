@@ -1,16 +1,20 @@
 import { ImageResponse } from "next/og";
+import { getCensusSummary } from "@/lib/census";
 
-export const runtime = "edge";
-export const alt = "MCP Server Quality Dashboard — MCP Playground";
+export const alt = "State of MCP Server Quality — MCP Playground";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 export default function OGImage() {
+  const summary = getCensusSummary();
+  const num = (n: number) => n.toLocaleString("en-US");
+  const share = (n: number) => `${Math.round((n / Math.max(summary.graded, 1)) * 100)}%`;
+
   return new ImageResponse(
     (
       <div
         style={{
-          background: "oklch(0.145 0 0)",
+          background: "#0a0a0a",
           width: "100%",
           height: "100%",
           display: "flex",
@@ -39,25 +43,26 @@ export default function OGImage() {
         <div style={{ display: "flex", alignItems: "center", gap: "8px", color: "rgba(255,255,255,0.35)", fontSize: "18px" }}>
           <span>MCP Playground</span>
           <span>→</span>
-          <span style={{ color: "rgba(255,255,255,0.6)" }}>Quality Dashboard</span>
+          <span style={{ color: "rgba(255,255,255,0.6)" }}>Registry Census</span>
         </div>
 
         {/* Headline */}
         <div style={{ fontSize: "68px", fontWeight: 700, color: "white", letterSpacing: "-2px", lineHeight: 1.1, textAlign: "center" }}>
-          MCP Server Quality Leaderboard
+          State of MCP Server Quality
         </div>
 
         {/* Sub */}
         <div style={{ fontSize: "26px", color: "rgba(255,255,255,0.45)", textAlign: "center", maxWidth: "800px", lineHeight: 1.5 }}>
-          Live quality grades for 600+ MCP servers. Scanned using 15+ lint rules covering schema completeness, descriptions, and metadata.
+          Every remote server in the official MCP registry, contacted and graded A to F on descriptions, schemas and context cost.
         </div>
 
         {/* Stats row */}
         <div style={{ display: "flex", gap: "24px", marginTop: "8px" }}>
           {[
-            { label: "Servers Scanned", value: "600+" },
-            { label: "Lint Rules", value: "15+" },
-            { label: "Grades", value: "A – F" },
+            { label: "Servers contacted", value: num(summary.registry.scanned) },
+            { label: "Graded", value: num(summary.graded) },
+            { label: "Grade F", value: share(summary.grades.F) },
+            { label: "Over 10k tokens", value: share(summary.over10kTokens) },
           ].map(({ label, value }) => (
             <div
               key={label}

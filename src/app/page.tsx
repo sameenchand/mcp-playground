@@ -363,7 +363,7 @@ export default async function HomePage() {
                 icon: <BarChart3 className="h-5 w-5" />,
                 title: "Quality Dashboard",
                 description:
-                  "Registry-wide leaderboard grading every live MCP server A\u2013F. Sortable, filterable, with CSV export.",
+                  "A census of every remote server in the registry: grades A\u2013F, context cost, and the most common problems.",
                 href: "/quality",
               },
               {

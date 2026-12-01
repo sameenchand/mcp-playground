@@ -1,0 +1,378 @@
+/**
+ * Registry census — a full pass over every remote server in the official MCP
+ * registry, graded with the same rules as the schema linter.
+ *
+ * The snapshot is produced by `pnpm census` in the mcpx repository and copied
+ * here with `pnpm sync-census`. Server-side only: the file is read from disk
+ * once per process and kept in memory.
+ */
+
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { gunzipSync } from "node:zlib";
+
+// ── Types ──────────────────────────────────────────────────────────────────
+
+export type CensusStatus =
+  | "ok"
+  | "auth-required"
+  | "needs-config"
+  | "protocol-error"
+  | "rate-limited"
+  | "timeout"
+  | "unreachable"
+  | "error";
+
+export type Grade = "A" | "B" | "C" | "D" | "F";
+
+/** A row as stored in the snapshot file. */
+export interface CensusRow {
+  name: string;
+  host: string;
+  publishedAt?: string;
+  status: CensusStatus;
+  transport?: string;
+  connectMs?: number;
+  tools?: number;
+  resources?: number;
+  prompts?: number;
+  grade?: string;
+  score?: number;
+  tokens?: number;
+  errors?: number;
+  warnings?: number;
+  /** rule id -> number of times it fired */
+  rules?: Record<string, number>;
+  detail?: string;
+}
+
+export interface CensusData {
+  generatedAt: string;
+  registry: { activeServers: number; withRemote: number; scanned: number };
+  rows: CensusRow[];
+}
+
+/** A row as exposed to pages and the public API. */
+export interface CensusEntry {
+  name: string;
+  host: string;
+  status: CensusStatus;
+  transport?: string;
+  connectMs?: number;
+  tools?: number;
+  resources?: number;
+  prompts?: number;
+  grade?: Grade;
+  score?: number;
+  tokens?: number;
+  errors?: number;
+  warnings?: number;
+  rules?: Record<string, number>;
+}
+
+export interface Quantiles {
+  median: number;
+  p90: number;
+  p99: number;
+  max: number;
+}
+
+export interface CensusSummary {
+  generatedAt: string;
+  registry: { activeServers: number; withRemote: number; scanned: number };
+  graded: number;
+  outcomes: Array<{ status: CensusStatus; servers: number }>;
+  grades: Record<Grade, number>;
+  tokens: Quantiles;
+  tools: Quantiles;
+  /** Servers whose tool definitions cost more than 10,000 tokens. */
+  over10kTokens: number;
+  /** Quality rules, most common first. Security rules are reported separately. */
+  rules: Array<{ rule: string; servers: number }>;
+  security: {
+    servers: number;
+    rules: Array<{ rule: string; servers: number }>;
+  };
+}
+
+export type CensusSortKey = "score" | "tokens" | "tools" | "name" | "connectMs";
+
+export interface CensusQuery {
+  q?: string;
+  grade?: Grade;
+  /** Defaults to "ok" (graded servers). Use "all" for every outcome. */
+  status?: CensusStatus | "all";
+  sort?: CensusSortKey;
+  dir?: "asc" | "desc";
+  limit?: number;
+  offset?: number;
+}
+
+export interface CensusPage {
+  servers: CensusEntry[];
+  total: number;
+  limit: number;
+  offset: number;
+  hasMore: boolean;
+}
+
+// ── Constants ──────────────────────────────────────────────────────────────
+
+export const GRADES: Grade[] = ["A", "B", "C", "D", "F"];
+
+export const CENSUS_STATUSES: CensusStatus[] = [
+  "ok",
+  "auth-required",
+  "needs-config",
+  "unreachable",
+  "rate-limited",
+  "protocol-error",
+  "timeout",
+  "error",
+];
+
+export const STATUS_LABELS: Record<CensusStatus, string> = {
+  ok: "Answered and graded",
+  "auth-required": "Requires sign-in or an API key",
+  "needs-config": "Needs configuration before connecting",
+  unreachable: "Could not be reached",
+  "rate-limited": "Refused with a rate limit",
+  "protocol-error": "Reachable, but the MCP handshake failed",
+  timeout: "No answer within the time limit",
+  error: "Other error",
+};
+
+/** Plain-language names for lint rules, used wherever a rule ID is shown. */
+export const RULE_LABELS: Record<string, string> = {
+  "tool-no-description": "Tool has no description",
+  "tool-short-description": "Tool description is too short",
+  "tool-long-description": "Tool description is longer than 300 characters",
+  "tool-description-is-name": "Tool description just repeats the name",
+  "tool-no-schema": "Tool has no input schema",
+  "tool-schema-not-object": "Input schema is not an object",
+  "tool-no-required": "Tool marks no parameters as required",
+  "tool-empty-schema": "Tool accepts no arguments",
+  "tool-name-convention": "Tool name uses unusual characters",
+  "prop-no-description": "Parameter has no description",
+  "prop-no-type": "Parameter has no type",
+  "required-not-in-properties": "Required parameter is not defined",
+  "resource-no-name": "Resource has no name",
+  "resource-no-description": "Resource has no description",
+  "resource-no-mimetype": "Resource has no MIME type",
+  "prompt-no-description": "Prompt has no description",
+  "prompt-arg-no-description": "Prompt argument has no description",
+  "server-empty": "Server exposes nothing",
+  "server-no-name": "Server reports no name",
+  "server-no-version": "Server reports no version",
+  "server-duplicate-tools": "Duplicate tool names",
+  "sec-sensitive-path": "Metadata mentions credential files or paths",
+  "sec-prompt-injection": "Metadata carries instructions for the model",
+  "sec-hidden-characters": "Metadata contains hidden characters",
+  "sec-tool-shadowing": "Metadata refers to other servers' tools",
+  "sec-hidden-padding": "Metadata hides text behind padding",
+};
+
+export function ruleLabel(rule: string): string {
+  return RULE_LABELS[rule] ?? rule;
+}
+
+const MAX_LIMIT = 100;
+const DEFAULT_LIMIT = 25;
+
+// The grade-F marker is a consequence of the score, not a finding of its own.
+const DERIVED_RULES = new Set(["server-grade-f"]);
+
+const isSecurityRule = (rule: string) => rule.startsWith("sec-");
+
+// ── Pure helpers (exported for tests) ──────────────────────────────────────
+
+function isGrade(value: string | undefined): value is Grade {
+  return value !== undefined && (GRADES as string[]).includes(value);
+}
+
+function quantile(sorted: number[], q: number): number {
+  if (sorted.length === 0) return 0;
+  return sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))] ?? 0;
+}
+
+function quantiles(values: number[]): Quantiles {
+  const sorted = [...values].sort((a, b) => a - b);
+  return {
+    median: quantile(sorted, 0.5),
+    p90: quantile(sorted, 0.9),
+    p99: quantile(sorted, 0.99),
+    max: sorted[sorted.length - 1] ?? 0,
+  };
+}
+
+/**
+ * Shape a stored row for public display. Per-server security matches are left
+ * out: they are pattern matches that need a human look, so only the totals
+ * are published.
+ */
+export function toEntry(row: CensusRow): CensusEntry {
+  const entry: CensusEntry = { name: row.name, host: row.host, status: row.status };
+  if (row.status !== "ok") return entry;
+
+  const rules: Record<string, number> = {};
+  for (const [rule, count] of Object.entries(row.rules ?? {})) {
+    if (!isSecurityRule(rule) && !DERIVED_RULES.has(rule)) rules[rule] = count;
+  }
+
+  return {
+    ...entry,
+    transport: row.transport,
+    connectMs: row.connectMs,
+    tools: row.tools ?? 0,
+    resources: row.resources ?? 0,
+    prompts: row.prompts ?? 0,
+    grade: isGrade(row.grade) ? row.grade : "F",
+    score: row.score ?? 0,
+    tokens: row.tokens ?? 0,
+    errors: row.errors ?? 0,
+    warnings: row.warnings ?? 0,
+    rules,
+  };
+}
+
+export function buildSummary(data: CensusData): CensusSummary {
+  const ok = data.rows.filter((r) => r.status === "ok");
+
+  const statusCount = new Map<CensusStatus, number>();
+  for (const r of data.rows) statusCount.set(r.status, (statusCount.get(r.status) ?? 0) + 1);
+
+  const grades: Record<Grade, number> = { A: 0, B: 0, C: 0, D: 0, F: 0 };
+  const ruleServers = new Map<string, number>();
+  let withSecurity = 0;
+  let over10kTokens = 0;
+
+  for (const r of ok) {
+    grades[isGrade(r.grade) ? r.grade : "F"] += 1;
+    if ((r.tokens ?? 0) > 10_000) over10kTokens += 1;
+
+    const rules = Object.keys(r.rules ?? {});
+    if (rules.some(isSecurityRule)) withSecurity += 1;
+    for (const rule of rules) {
+      if (DERIVED_RULES.has(rule)) continue;
+      ruleServers.set(rule, (ruleServers.get(rule) ?? 0) + 1);
+    }
+  }
+
+  const ranked = [...ruleServers.entries()]
+    .map(([rule, servers]) => ({ rule, servers }))
+    .sort((a, b) => b.servers - a.servers || a.rule.localeCompare(b.rule));
+
+  return {
+    generatedAt: data.generatedAt,
+    registry: data.registry,
+    graded: ok.length,
+    outcomes: CENSUS_STATUSES.map((status) => ({
+      status,
+      servers: statusCount.get(status) ?? 0,
+    }))
+      .filter((o) => o.servers > 0)
+      .sort((a, b) => b.servers - a.servers),
+    grades,
+    tokens: quantiles(ok.map((r) => r.tokens ?? 0)),
+    tools: quantiles(ok.map((r) => r.tools ?? 0)),
+    over10kTokens,
+    rules: ranked.filter((r) => !isSecurityRule(r.rule)),
+    security: {
+      servers: withSecurity,
+      rules: ranked.filter((r) => isSecurityRule(r.rule)),
+    },
+  };
+}
+
+function sortValue(row: CensusRow, key: Exclude<CensusSortKey, "name">): number {
+  switch (key) {
+    case "score":
+      return row.score ?? -1;
+    case "tokens":
+      return row.tokens ?? -1;
+    case "tools":
+      return row.tools ?? -1;
+    case "connectMs":
+      return row.connectMs ?? Number.MAX_SAFE_INTEGER;
+  }
+}
+
+export function queryRows(rows: CensusRow[], query: CensusQuery = {}): CensusPage {
+  const q = query.q?.trim().toLowerCase() ?? "";
+  const status = query.status ?? "ok";
+  const sort = query.sort ?? "score";
+  const dir = query.dir ?? (sort === "name" || sort === "connectMs" ? "asc" : "desc");
+  const limit = Math.min(Math.max(Math.trunc(query.limit ?? DEFAULT_LIMIT) || DEFAULT_LIMIT, 1), MAX_LIMIT);
+  const offset = Math.max(Math.trunc(query.offset ?? 0) || 0, 0);
+  const sign = dir === "asc" ? 1 : -1;
+
+  const matched = rows.filter((r) => {
+    if (status !== "all" && r.status !== status) return false;
+    if (query.grade && r.grade !== query.grade) return false;
+    if (q && !r.name.toLowerCase().includes(q) && !r.host.toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  matched.sort((a, b) => {
+    if (sort === "name") return sign * a.name.localeCompare(b.name);
+    const diff = sortValue(a, sort) - sortValue(b, sort);
+    if (diff !== 0) return sign * diff;
+    // Tie-break: servers that expose tools come first, then the cheaper one to load.
+    const empty = Number((a.tools ?? 0) === 0) - Number((b.tools ?? 0) === 0);
+    return empty || (a.tokens ?? 0) - (b.tokens ?? 0) || a.name.localeCompare(b.name);
+  });
+
+  return {
+    servers: matched.slice(offset, offset + limit).map(toEntry),
+    total: matched.length,
+    limit,
+    offset,
+    hasMore: offset + limit < matched.length,
+  };
+}
+
+// ── Snapshot loading ───────────────────────────────────────────────────────
+
+interface Loaded {
+  data: CensusData;
+  byName: Map<string, CensusRow>;
+  summary: CensusSummary;
+}
+
+const SNAPSHOT_PATH = path.join(process.cwd(), "src", "data", "census.json.gz");
+
+let loaded: Loaded | null = null;
+
+function load(): Loaded {
+  if (loaded) return loaded;
+  const data = JSON.parse(gunzipSync(readFileSync(SNAPSHOT_PATH)).toString("utf8")) as CensusData;
+  loaded = {
+    data,
+    byName: new Map(data.rows.map((r) => [r.name, r])),
+    summary: buildSummary(data),
+  };
+  return loaded;
+}
+
+// ── Public API ─────────────────────────────────────────────────────────────
+
+export function getCensusSummary(): CensusSummary {
+  return load().summary;
+}
+
+/** Look up one server by its registry name, e.g. "io.github.user/repo". */
+export function getCensusEntry(name: string): CensusEntry | null {
+  const row = load().byName.get(name);
+  return row ? toEntry(row) : null;
+}
+
+export function queryCensus(query: CensusQuery = {}): CensusPage {
+  return queryRows(load().data.rows, query);
+}
+
+/** Registry names of every server that answered and was graded. */
+export function gradedServerNames(): string[] {
+  return load()
+    .data.rows.filter((r) => r.status === "ok")
+    .map((r) => r.name);
+}

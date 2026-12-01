@@ -19,6 +19,18 @@ import { CopyButton } from "@/components/ui/copy-button";
 import { ServerHealth } from "@/components/registry/server-health";
 import { fetchServerById } from "@/lib/registry-api";
 import { ServerQualityPanel } from "@/components/server/server-quality-panel";
+import { CensusSnapshot } from "@/components/server/census-snapshot";
+import { getCensusEntry, getCensusSummary, type CensusEntry } from "@/lib/census";
+
+function findCensusEntry(id: string): { entry: CensusEntry; generatedAt: string } | null {
+  try {
+    const entry = getCensusEntry(id);
+    return entry ? { entry, generatedAt: getCensusSummary().generatedAt } : null;
+  } catch (error) {
+    console.error(`Failed to read census entry for ${id}:`, error);
+    return null;
+  }
+}
 
 interface ServerPageProps {
   params: Promise<{ id: string }>;
@@ -88,6 +100,7 @@ export default async function ServerPage({ params }: ServerPageProps) {
 
   const npmPackage = server.packages?.find((p) => p.registry_name === "npm");
   const pypiPackage = server.packages?.find((p) => p.registry_name === "pypi");
+  const census = hasRemote ? findCensusEntry(server.id) : null;
 
   return (
     <div className="mx-auto max-w-4xl px-4 sm:px-6 py-10">
@@ -242,6 +255,9 @@ export default async function ServerPage({ params }: ServerPageProps) {
           )}
         </section>
       )}
+
+      {/* Result from the last registry census */}
+      {census && <CensusSnapshot entry={census.entry} generatedAt={census.generatedAt} />}
 
       {/* Quality Report — auto-scans the live endpoint */}
       {hasRemote && <ServerQualityPanel url={server.remoteUrl!} />}

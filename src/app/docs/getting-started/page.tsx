@@ -79,7 +79,7 @@ export default function GettingStartedPage() {
             {
               step: "04",
               title: "Check server quality",
-              body: "Visit the Quality Dashboard (/quality) to see how every live server in the registry scores. Servers are graded A\u2013F on tool descriptions, schema completeness, and metadata quality.",
+              body: "Visit the Quality Dashboard (/quality) to see how every remote server in the registry scores. Servers are graded A\u2013F on tool descriptions, schema completeness, and metadata quality.",
             },
             {
               step: "05",

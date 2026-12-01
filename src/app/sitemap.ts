@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { fetchServers } from "@/lib/registry-api";
+import { gradedServerNames } from "@/lib/census";
 
 export const revalidate = 3600; // regenerate every hour
 
@@ -35,5 +36,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     lastModified: server.updated_at ? new Date(server.updated_at) : undefined,
   }));
 
-  return [...STATIC_ROUTES, ...serverRoutes];
+  // Servers graded in the census reach far beyond the pages fetched above
+  const listed = new Set(servers.map((server) => server.id));
+  let censusRoutes: MetadataRoute.Sitemap = [];
+  try {
+    censusRoutes = gradedServerNames()
+      .filter((name) => !listed.has(name))
+      .map((name) => ({
+        url: `${BASE}/server/${encodeURIComponent(name)}`,
+        priority: 0.5,
+        changeFrequency: "weekly" as const,
+      }));
+  } catch (error) {
+    console.error("Failed to add census servers to the sitemap:", error);
+  }
+
+  return [...STATIC_ROUTES, ...serverRoutes, ...censusRoutes];
 }

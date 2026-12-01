@@ -70,7 +70,7 @@ export default function AboutPage() {
               },
               {
                 title: "Quality Dashboard",
-                desc: "Registry-wide leaderboard grading every live MCP server A\u2013F. Sortable table, grade distribution chart, and CSV export.",
+                desc: "A census of every remote server in the registry: grades A\u2013F, context cost, and the most common problems, with a searchable leaderboard.",
               },
               {
                 title: "Public REST API",
