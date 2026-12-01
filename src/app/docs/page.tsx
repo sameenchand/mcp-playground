@@ -76,7 +76,7 @@ const guides = [
     icon: <BarChart3 className="h-5 w-5" />,
     title: "Quality Dashboard",
     description:
-      "Registry-wide quality leaderboard. Scan every live MCP server, grade them A\u2013F, and export results as CSV.",
+      "A census of every remote server in the registry, graded A\u2013F. Search the leaderboard or read the data from the API.",
     badge: "New",
   },
   {

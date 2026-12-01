@@ -43,6 +43,11 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // The census snapshot is read from disk at runtime, so it has to ship with
+  // every server bundle that may load it.
+  outputFileTracingIncludes: {
+    "/**": ["./src/data/census.json.gz"],
+  },
   async headers() {
     const isProd = process.env.NODE_ENV === "production";
     return [

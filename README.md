@@ -34,10 +34,11 @@ MCP Playground solves a specific problem: there's no easy way to test MCP server
 - **Form validation** — Required fields validated with inline errors before submission
 - **Actionable errors** — Raw error codes mapped to plain-English troubleshooting messages
 - **Schema Linter** — Grade your MCP server's quality with a letter score (A–F). Checks tool descriptions, JSON Schema completeness, and estimates token cost. Available at `/lint` and via API
-- **Quality Dashboard** — Registry-wide quality leaderboard at `/quality`. Scans every live MCP server, grades them A–F, and displays a sortable, filterable table with grade distribution charts, status filters (reachable / auth required / unreachable), and CSV export. Results are cached locally for 24 hours
-- **Server detail page** — Every server has a detail page at `/server/[id]` with registry metadata, install commands, and a live quality scan that auto-runs on page load
+- **Registry census** — `/quality` reports on every remote server in the official registry: how many answer, how they grade A–F, what their tool definitions cost in tokens, and which problems are most common. Includes a searchable, sortable leaderboard of every graded server
+- **Grade badge** — Server authors can show their census grade in a README with one line of Markdown
+- **Server detail page** — Every server has a detail page at `/server/[id]` with registry metadata, install commands, its census grade, and a live quality scan that auto-runs on page load
 - **Explore with category filters** — Browse the registry at `/explore` with category pill filters on top of live-endpoint and no-auth filters
-- **Public API** — Free, CORS-enabled REST API (`/api/v1/`) for health checks, server inspection, registry search, and schema linting. Use it in CI pipelines or build your own integrations
+- **Public API** — Free, CORS-enabled REST API (`/api/v1/`) for health checks, server inspection, registry search, schema linting, and census grades. Use it in CI pipelines or build your own integrations
 - **Grading methodology** — Every lint rule documented at `/docs/grading` with scoring formula, grade thresholds, and improvement tips. The grading logic is fully open source
 - **Full documentation** — Ten guide pages covering getting started, connecting, sandbox, embedding, local servers, schema linter, quality dashboard, grading methodology, API reference, and FAQ
 
@@ -103,6 +104,12 @@ Add a badge to your README so users can test your server instantly:
 
 ```markdown
 [![Open in MCP Playground](https://mcpplayground.tech/badge.svg)](https://mcpplayground.tech/playground?url=YOUR_SERVER_URL)
+```
+
+Show your quality grade from the registry census (use your server's registry name):
+
+```markdown
+[![MCP quality](https://mcpplayground.tech/api/v1/badge?server=YOUR_REGISTRY_NAME)](https://mcpplayground.tech/server/YOUR_REGISTRY_NAME)
 ```
 
 Embed a live demo in your documentation:
@@ -191,9 +198,9 @@ Full API documentation: [mcpplayground.tech/docs/api](https://mcpplayground.tech
 src/
   app/                    # Next.js App Router pages and API routes
     api/mcp/              # Server-side MCP proxy endpoints
-    api/v1/               # Public REST API (health, inspect, registry, lint)
+    api/v1/               # Public REST API (health, inspect, registry, lint, census, badge)
     lint/                 # Schema linter page
-    quality/              # Registry-wide quality dashboard
+    quality/              # Registry census report and leaderboard
     playground/           # Remote playground + sandbox routes
     docs/                 # Documentation pages
     server/[id]/          # Server detail pages
@@ -203,7 +210,7 @@ src/
     registry/             # Server cards, search, filters
     inspector/            # Connection and inspection UI
     linter/               # Schema linter report UI
-    quality/              # Quality dashboard components
+    quality/              # Census leaderboard
     docs/                 # Documentation sidebar nav
     layout/               # Header, footer, sidebar
     ui/                   # shadcn/ui primitives
@@ -212,7 +219,10 @@ src/
     mcp-client.ts         # Server-side MCP client wrapper
     mcp-logging-transport.ts  # Transport wrapper for traffic capture
     schema-linter.ts      # Linting engine with scoring and token estimation
-    quality-scanner.ts    # Batch server scanning for quality dashboard
+    quality-scanner.ts    # Batch server scanning
+    census.ts             # Registry census snapshot: summary, lookup, search
+  data/
+    census.json.gz        # Latest census snapshot (refresh with pnpm sync-census)
     featured-servers.ts   # Curated server lists
 ```
 

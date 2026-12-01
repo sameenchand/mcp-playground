@@ -3,7 +3,7 @@ import { CopyButton } from "@/components/ui/copy-button";
 export const metadata = {
   title: "Public API — MCP Playground Docs",
   description:
-    "API reference for MCP Playground's public REST API. Check server health, inspect capabilities, and browse the registry programmatically.",
+    "API reference for MCP Playground's public REST API. Check server health, inspect capabilities, browse the registry, and read census quality grades programmatically.",
 };
 
 const BASE = "https://mcpplayground.tech";
@@ -129,7 +129,11 @@ export default function ApiDocsPage() {
           </p>
           <p>
             <code className="text-xs bg-muted/50 px-1.5 py-0.5 rounded">/scan-batch</code>{" "}
-            — 20 requests per minute per IP (used by the Quality Dashboard)
+            — 20 requests per minute per IP
+          </p>
+          <p>
+            <code className="text-xs bg-muted/50 px-1.5 py-0.5 rounded">/census</code>{" "}
+            — 60 requests per minute per IP
           </p>
         </div>
         <p className="text-xs text-muted-foreground/60 mt-2">
@@ -415,6 +419,119 @@ export default function ApiDocsPage() {
         />
       </Endpoint>
 
+
+      {/* Census endpoint */}
+      <Endpoint
+        method="GET"
+        path="/api/v1/census"
+        description="Quality grades from the registry census. Every remote server in the official MCP registry is contacted once and graded with the schema linter. Look up one server, or search and page through all of them."
+      >
+        <h4 className="text-xs font-semibold text-foreground mb-2">
+          Query parameters
+        </h4>
+        <div className="divide-y divide-border/30 mb-4">
+          <Param name="name" type="string">
+            Return a single server by its registry name (e.g. <code className="text-xs bg-muted/50 px-1 py-0.5 rounded">com.example/server</code>). Other parameters are ignored.
+          </Param>
+          <Param name="q" type="string">
+            Search by registry name or host (case-insensitive substring).
+          </Param>
+          <Param name="grade" type="string">
+            Only servers with this grade: <code className="text-xs bg-muted/50 px-1 py-0.5 rounded">A</code>, <code className="text-xs bg-muted/50 px-1 py-0.5 rounded">B</code>, <code className="text-xs bg-muted/50 px-1 py-0.5 rounded">C</code>, <code className="text-xs bg-muted/50 px-1 py-0.5 rounded">D</code> or <code className="text-xs bg-muted/50 px-1 py-0.5 rounded">F</code>.
+          </Param>
+          <Param name="status" type="string">
+            Connection outcome. Default <code className="text-xs bg-muted/50 px-1 py-0.5 rounded">ok</code> (graded servers). Also <code className="text-xs bg-muted/50 px-1 py-0.5 rounded">auth-required</code>, <code className="text-xs bg-muted/50 px-1 py-0.5 rounded">needs-config</code>, <code className="text-xs bg-muted/50 px-1 py-0.5 rounded">unreachable</code>, <code className="text-xs bg-muted/50 px-1 py-0.5 rounded">rate-limited</code>, <code className="text-xs bg-muted/50 px-1 py-0.5 rounded">protocol-error</code>, <code className="text-xs bg-muted/50 px-1 py-0.5 rounded">timeout</code>, or <code className="text-xs bg-muted/50 px-1 py-0.5 rounded">all</code>.
+          </Param>
+          <Param name="sort" type="string">
+            <code className="text-xs bg-muted/50 px-1 py-0.5 rounded">score</code> (default), <code className="text-xs bg-muted/50 px-1 py-0.5 rounded">tokens</code>, <code className="text-xs bg-muted/50 px-1 py-0.5 rounded">tools</code>, <code className="text-xs bg-muted/50 px-1 py-0.5 rounded">name</code> or <code className="text-xs bg-muted/50 px-1 py-0.5 rounded">connectMs</code>.
+          </Param>
+          <Param name="dir" type="string">
+            <code className="text-xs bg-muted/50 px-1 py-0.5 rounded">asc</code> or <code className="text-xs bg-muted/50 px-1 py-0.5 rounded">desc</code>.
+          </Param>
+          <Param name="limit" type="number">
+            Results per page. Default 25, max 100.
+          </Param>
+          <Param name="offset" type="number">
+            Number of results to skip. Default 0.
+          </Param>
+        </div>
+
+        <h4 className="text-xs font-semibold text-foreground mb-2">
+          Example request
+        </h4>
+        <CodeBlock
+          language="bash"
+          code={`# The ten servers with the largest context cost
+curl "${BASE}/api/v1/census?sort=tokens&limit=10"
+
+# One server
+curl "${BASE}/api/v1/census?name=com.example/server"`}
+        />
+
+        <h4 className="text-xs font-semibold text-foreground mt-4 mb-2">
+          Example response
+        </h4>
+        <CodeBlock
+          code={JSON.stringify(
+            {
+              ok: true,
+              servers: [
+                {
+                  name: "com.example/server",
+                  host: "mcp.example.com",
+                  status: "ok",
+                  transport: "streamable-http",
+                  connectMs: 412,
+                  tools: 7,
+                  resources: 0,
+                  prompts: 0,
+                  grade: "B",
+                  score: 83,
+                  tokens: 1777,
+                  errors: 0,
+                  warnings: 4,
+                  rules: { "tool-long-description": 4, "tool-no-required": 2 },
+                },
+              ],
+              pagination: { total: 28335, limit: 1, offset: 0, hasMore: true },
+              generatedAt: "2026-11-29T22:38:10.339Z",
+              _meta: { api: "v1", docs: `${BASE}/docs/api` },
+            },
+            null,
+            2,
+          )}
+        />
+        <p className="text-xs text-muted-foreground mt-3">
+          <code className="text-xs bg-muted/50 px-1 py-0.5 rounded">tokens</code> is the estimated cost of loading the server&apos;s tool definitions.{" "}
+          <code className="text-xs bg-muted/50 px-1 py-0.5 rounded">rules</code> maps each lint rule to the number of times it fired. Registry-wide totals are at{" "}
+          <code className="text-xs bg-muted/50 px-1 py-0.5 rounded">/api/v1/census/summary</code>.
+        </p>
+      </Endpoint>
+
+      {/* Badge endpoint */}
+      <Endpoint
+        method="GET"
+        path="/api/v1/badge"
+        description="SVG badge showing a server's census grade and score. Always returns an image: servers that are not graded get a neutral badge."
+      >
+        <h4 className="text-xs font-semibold text-foreground mb-2">
+          Query parameters
+        </h4>
+        <div className="divide-y divide-border/30 mb-4">
+          <Param name="server" type="string" required>
+            The server&apos;s registry name.
+          </Param>
+        </div>
+
+        <h4 className="text-xs font-semibold text-foreground mb-2">
+          Add it to a README
+        </h4>
+        <CodeBlock
+          language="markdown"
+          code={`[![MCP quality](${BASE}/api/v1/badge?server=com.example/server)](${BASE}/server/com.example%2Fserver)`}
+        />
+      </Endpoint>
+
       {/* Error format */}
       <section className="mb-10">
         <h2 className="text-xl font-semibold text-foreground mb-3">
@@ -441,6 +558,7 @@ export default function ApiDocsPage() {
         <div className="space-y-2 text-xs text-muted-foreground">
           {[
             { code: "MISSING_PARAM", status: 400, desc: "A required query parameter is missing." },
+            { code: "INVALID_PARAMS", status: 400, desc: "A query parameter has an invalid value." },
             { code: "INVALID_URL", status: 400, desc: "The URL is malformed or points to a private/local address." },
             { code: "UNAUTHORIZED", status: 401, desc: "The server requires authentication." },
             { code: "NOT_FOUND", status: 404, desc: "The requested server was not found in the registry." },

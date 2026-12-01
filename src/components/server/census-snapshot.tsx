@@ -1,0 +1,126 @@
+import Link from "next/link";
+import { ClipboardCheck } from "lucide-react";
+import { CopyButton } from "@/components/ui/copy-button";
+import { STATUS_LABELS, ruleLabel, type CensusEntry, type Grade } from "@/lib/census";
+
+const BASE = process.env.NEXT_PUBLIC_BASE_URL ?? "https://mcpplayground.tech";
+
+const GRADE_BG: Record<Grade, string> = {
+  A: "bg-green-500/15 text-green-600 dark:text-green-400",
+  B: "bg-blue-500/15 text-blue-600 dark:text-blue-400",
+  C: "bg-yellow-500/15 text-yellow-600 dark:text-yellow-400",
+  D: "bg-orange-500/15 text-orange-600 dark:text-orange-400",
+  F: "bg-red-500/15 text-red-600 dark:text-red-400",
+};
+
+const num = (n: number | undefined) => (n ?? 0).toLocaleString("en-US");
+
+function formatDate(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+/** The server's result from the last registry census, rendered on the server. */
+export function CensusSnapshot({ entry, generatedAt }: { entry: CensusEntry; generatedAt: string }) {
+  const date = formatDate(generatedAt);
+
+  if (entry.status !== "ok" || !entry.grade) {
+    return (
+      <section className="mb-8">
+        <h2 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
+          <ClipboardCheck className="h-5 w-5 text-primary" />
+          Registry Census
+        </h2>
+        <div className="rounded-xl border border-border/40 bg-muted/10 px-5 py-4">
+          <p className="text-sm text-foreground">Not graded: {STATUS_LABELS[entry.status].toLowerCase()}.</p>
+          <p className="text-xs text-muted-foreground mt-1">
+            Result from the{" "}
+            <Link href="/quality" className="text-primary hover:underline underline-offset-4">
+              registry census
+            </Link>{" "}
+            on {date}.
+          </p>
+        </div>
+      </section>
+    );
+  }
+
+  const rules = Object.entries(entry.rules ?? {}).sort((a, b) => b[1] - a[1]);
+  const badgeUrl = `${BASE}/api/v1/badge?server=${encodeURIComponent(entry.name)}`;
+  const pageUrl = `${BASE}/server/${encodeURIComponent(entry.name)}`;
+  const badgeMarkdown = `[![MCP quality](${badgeUrl})](${pageUrl})`;
+
+  return (
+    <section className="mb-8">
+      <h2 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
+        <ClipboardCheck className="h-5 w-5 text-primary" />
+        Registry Census
+      </h2>
+
+      <div className="rounded-xl border border-border/40 bg-card p-5">
+        <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
+          <div className="flex items-center gap-3">
+            <span
+              className={`inline-flex items-center justify-center w-12 h-12 rounded-xl text-2xl font-bold ${GRADE_BG[entry.grade]}`}
+            >
+              {entry.grade}
+            </span>
+            <div>
+              <p className="text-sm font-medium text-foreground tabular-nums">{entry.score}/100</p>
+              <p className="text-xs text-muted-foreground">Quality score</p>
+            </div>
+          </div>
+          <div>
+            <p className="text-sm font-medium text-foreground tabular-nums">~{num(entry.tokens)} tokens</p>
+            <p className="text-xs text-muted-foreground">Context cost</p>
+          </div>
+          <div>
+            <p className="text-sm font-medium text-foreground tabular-nums">{num(entry.tools)}</p>
+            <p className="text-xs text-muted-foreground">Tools</p>
+          </div>
+          {entry.connectMs !== undefined && (
+            <div>
+              <p className="text-sm font-medium text-foreground tabular-nums">{num(entry.connectMs)} ms</p>
+              <p className="text-xs text-muted-foreground">Connect time</p>
+            </div>
+          )}
+        </div>
+
+        {rules.length > 0 ? (
+          <ul className="mt-5 space-y-1.5 border-t border-border/30 pt-4">
+            {rules.map(([rule, count]) => (
+              <li key={rule} className="flex items-baseline justify-between gap-3 text-sm">
+                <span className="text-muted-foreground">{ruleLabel(rule)}</span>
+                <span className="text-xs text-muted-foreground/70 tabular-nums shrink-0">×{num(count)}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-5 border-t border-border/30 pt-4 text-sm text-muted-foreground">
+            No problems found.
+          </p>
+        )}
+
+        <p className="text-xs text-muted-foreground mt-4">
+          Measured in the{" "}
+          <Link href="/quality" className="text-primary hover:underline underline-offset-4">
+            registry census
+          </Link>{" "}
+          on {date}. The live report below re-scans the server now.
+        </p>
+      </div>
+
+      <div className="mt-4">
+        <p className="text-xs text-muted-foreground mb-1.5">Show this grade in your README</p>
+        <div className="flex items-center gap-2 rounded-lg bg-muted/30 border border-border/50 px-4 py-2.5">
+          <code className="flex-1 text-xs font-mono text-foreground break-all">{badgeMarkdown}</code>
+          <CopyButton value={badgeMarkdown} />
+        </div>
+      </div>
+    </section>
+  );
+}

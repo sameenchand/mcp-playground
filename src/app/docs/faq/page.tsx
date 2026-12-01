@@ -56,7 +56,7 @@ const faqs = [
   },
   {
     q: "What is the Quality Dashboard?",
-    a: "The Quality Dashboard (/quality) scans every live MCP server in the registry and grades them A\u2013F using the same Schema Linter rules. It shows a sortable leaderboard with grade distribution, search, filtering, and CSV export. Scans run progressively in your browser and results are cached locally for 24 hours.",
+    a: "The Quality Dashboard (/quality) grades every remote MCP server in the official registry A\u2013F using the same Schema Linter rules. It is built from a census that contacts every remote server once and reads only public metadata. The page shows the grade distribution, context cost, the most common problems, and a searchable leaderboard. The same data is available from the public API.",
     link: { href: "/quality", label: "Quality Dashboard \u2192" },
   },
   {
