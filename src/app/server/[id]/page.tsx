@@ -44,12 +44,19 @@ export async function generateMetadata({ params }: ServerPageProps): Promise<Met
 
   const encodedId = encodeURIComponent(server.id);
   const url = `/server/${encodedId}`;
-  const description =
+  const census = findCensusEntry(server.id)?.entry;
+  const graded = census?.status === "ok" && census.grade ? census : null;
+  const about =
     server.description ||
     `Explore ${server.name} on MCP Playground — inspect tools, resources, and test live endpoints.`;
+  // Search results show the grade before anyone opens the page
+  const description = graded
+    ? `Quality grade ${graded.grade} (${graded.score}/100): ${graded.tools ?? 0} tools, about ${(graded.tokens ?? 0).toLocaleString("en-US")} tokens of context. ${about}`
+    : about;
+  const title = graded ? `${server.name} — MCP server quality grade ${graded.grade}` : server.name;
 
   return {
-    title: server.name,
+    title,
     description,
     keywords: [
       server.name,
