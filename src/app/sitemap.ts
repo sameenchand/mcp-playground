@@ -1,10 +1,11 @@
 import type { MetadataRoute } from "next";
 import { fetchServers } from "@/lib/registry-api";
 import { gradedServerNames } from "@/lib/census";
+import { SITE_URL } from "@/lib/site";
 
 export const revalidate = 3600; // regenerate every hour
 
-const BASE = process.env.NEXT_PUBLIC_BASE_URL ?? "https://mcpplayground.tech";
+const BASE = SITE_URL;
 
 const STATIC_ROUTES: MetadataRoute.Sitemap = [
   { url: BASE,                               priority: 1.0, changeFrequency: "daily"   },

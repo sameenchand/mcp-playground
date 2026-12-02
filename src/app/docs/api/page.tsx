@@ -1,4 +1,5 @@
 import { CopyButton } from "@/components/ui/copy-button";
+import { SITE_URL } from "@/lib/site";
 
 export const metadata = {
   title: "Public API — MCP Playground Docs",
@@ -6,7 +7,7 @@ export const metadata = {
     "API reference for MCP Playground's public REST API. Check server health, inspect capabilities, browse the registry, and read census quality grades programmatically.",
 };
 
-const BASE = "https://mcpplayground.tech";
+const BASE = SITE_URL;
 
 function Endpoint({
   method,

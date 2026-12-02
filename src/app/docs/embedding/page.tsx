@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, ExternalLink } from "lucide-react";
 import { buttonVariants } from "@/lib/button-variants";
 import { CopyButton } from "@/components/ui/copy-button";
+import { SITE_URL } from "@/lib/site";
 
 export const metadata = {
   title: "Embedding & Sharing — MCP Playground Docs",
@@ -9,7 +10,7 @@ export const metadata = {
     "Embed an interactive MCP Playground in your docs, share reproducible execution links, and add a README badge.",
 };
 
-const BASE = "https://mcpplayground.tech";
+const BASE = SITE_URL;
 
 function CodeSnippet({ code, language = "text" }: { code: string; language?: string }) {
   return (

@@ -1,3 +1,5 @@
+import { SITE_URL } from "@/lib/site";
+
 /**
  * Shared helpers for Public API v1 routes.
  * Handles CORS, consistent response format, and versioning metadata.
@@ -21,7 +23,7 @@ export function apiResponse<T>(
       ...data,
       _meta: {
         api: "v1",
-        docs: "https://mcpplayground.tech/docs/api",
+        docs: `${SITE_URL}/docs/api`,
       },
     },
     { status, headers: CORS_HEADERS },
