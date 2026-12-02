@@ -192,6 +192,25 @@ curl "https://www.mcpplayground.tech/api/v1/lint?url=https://mcp.deepwiki.com/mc
 
 Full API documentation: [mcpplayground.tech/docs/api](https://mcpplayground.tech/docs/api)
 
+## MCP Server
+
+The registry census is also available as a remote MCP server, so an agent can check a server's grade before installing it:
+
+```json
+{
+  "mcpServers": {
+    "mcp-census": { "url": "https://www.mcpplayground.tech/mcp" }
+  }
+}
+```
+
+| Tool | What it does |
+|---|---|
+| `get_server_grade` | Grade, score, context cost, problems and grade history for one registry server |
+| `search_servers` | Search graded servers by name or host, filter by grade, sort by score or context cost |
+| `census_summary` | Headline numbers from the latest census |
+| `lint_server` | Connect to a public endpoint now and grade it (10 per minute per IP) |
+
 ## Project Structure
 
 ```

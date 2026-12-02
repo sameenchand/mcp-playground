@@ -106,6 +106,22 @@ export default function ApiDocsPage() {
         </code>
       </div>
 
+      {/* MCP server */}
+      <div className="mb-8 rounded-lg border border-primary/30 bg-primary/5 p-4">
+        <p className="text-xs font-semibold text-foreground mb-1">Use it from an agent</p>
+        <p className="text-xs text-muted-foreground mb-3">
+          The census is also an MCP server at <code className="text-xs bg-muted/50 px-1.5 py-0.5 rounded">{SITE_URL}/mcp</code>{" "}
+          (Streamable HTTP, no key). Its tools are <code className="text-xs bg-muted/50 px-1 py-0.5 rounded">get_server_grade</code>,{" "}
+          <code className="text-xs bg-muted/50 px-1 py-0.5 rounded">search_servers</code>,{" "}
+          <code className="text-xs bg-muted/50 px-1 py-0.5 rounded">census_summary</code> and{" "}
+          <code className="text-xs bg-muted/50 px-1 py-0.5 rounded">lint_server</code>, so an agent can check a server
+          before it installs one. Live lints are limited to 10 per minute per IP.
+        </p>
+        <CodeBlock
+          code={JSON.stringify({ mcpServers: { "mcp-census": { url: `${SITE_URL}/mcp` } } }, null, 2)}
+        />
+      </div>
+
       {/* Rate limits */}
       <div className="mb-10 rounded-lg border border-yellow-500/20 bg-yellow-500/5 p-4">
         <p className="text-xs font-semibold text-foreground mb-2">
