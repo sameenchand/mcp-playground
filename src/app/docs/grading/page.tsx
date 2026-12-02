@@ -11,11 +11,13 @@ function RuleRow({
   severity,
   what,
   why,
+  points: pointsOverride,
 }: {
   id: string;
   severity: "error" | "warning" | "info";
   what: string;
   why: string;
+  points?: string;
 }) {
   const badge =
     severity === "error"
@@ -25,7 +27,7 @@ function RuleRow({
         : "bg-blue-500/10 text-blue-500 border-blue-500/20";
 
   const points =
-    severity === "error" ? "−15 pts" : severity === "warning" ? "−5 pts" : "−1 pt";
+    pointsOverride ?? (severity === "error" ? "−15 pts" : severity === "warning" ? "−5 pts" : "−1 pt");
 
   return (
     <tr className="border-b border-border/20 hover:bg-muted/5 transition-colors">
@@ -107,8 +109,47 @@ export default function GradingPage() {
           <p className="text-blue-500">score −= 1 × (number of infos)</p>
           <p className="text-green-500">score += 5 if all tools have descriptions ≥ 20 chars</p>
           <p className="text-muted-foreground">score = clamp(score, 0, 100)</p>
+          <p className="text-orange-500">score = min(score, context cost cap)</p>
           <p className="text-muted-foreground">score = 0 if server has no tools, resources, or prompts</p>
         </div>
+      </section>
+
+      {/* Context cost cap */}
+      <section className="mb-10">
+        <h2 className="text-xl font-semibold text-foreground mb-2">Context Cost Cap</h2>
+        <p className="text-sm text-muted-foreground mb-4">
+          Tool definitions are loaded into every conversation before the user types anything. A
+          server that spends a large share of the context window cannot earn a top grade, however
+          tidy its schemas are. Context cost caps the grade instead of deducting points.
+        </p>
+        <div className="rounded-xl border border-border/40 overflow-hidden">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-border/30 bg-muted/10">
+                <th className="text-left px-4 py-2.5 text-xs font-semibold text-muted-foreground">Tool definitions cost</th>
+                <th className="text-left px-4 py-2.5 text-xs font-semibold text-muted-foreground">Best possible grade</th>
+                <th className="text-left px-4 py-2.5 text-xs font-semibold text-muted-foreground">Highest score</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[
+                ["Over 10,000 tokens", "B", "89"],
+                ["Over 25,000 tokens", "C", "74"],
+                ["Over 50,000 tokens", "D", "59"],
+                ["Over 100,000 tokens", "F", "39"],
+              ].map(([cost, grade, score]) => (
+                <tr key={cost} className="border-b border-border/20 last:border-0">
+                  <td className="px-4 py-2.5 text-foreground">{cost}</td>
+                  <td className="px-4 py-2.5 font-semibold text-foreground">{grade}</td>
+                  <td className="px-4 py-2.5 text-muted-foreground tabular-nums">{score}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="text-xs text-muted-foreground mt-3">
+          Token counts are estimates (characters ÷ 3.5).
+        </p>
       </section>
 
       {/* Grade thresholds */}
@@ -343,6 +384,13 @@ export default function GradingPage() {
                   severity="error"
                   what="Duplicate tool names"
                   why="Having two tools with the same name is a schema bug — only one can be called."
+                />
+                <RuleRow
+                  id="server-high-context-cost"
+                  severity="warning"
+                  points="caps grade"
+                  what="Tool definitions cost more than 10,000 tokens"
+                  why="Every conversation pays this cost up front. Reported as an error above 25,000 tokens. See the context cost cap above."
                 />
               </tbody>
             </table>
