@@ -10,6 +10,7 @@ import {
   type CensusSummary,
   type Grade,
 } from "@/lib/census";
+import { getCensusMovers, type Mover } from "@/lib/census-history";
 
 const num = (n: number) => n.toLocaleString("en-US");
 
@@ -97,10 +98,43 @@ function BarRow({ label, value, share, mono }: { label: string; value: string; s
   );
 }
 
+function shortDate(day: string): string {
+  return new Date(`${day}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+}
+
+function MoverList({ title, movers }: { title: string; movers: Mover[] }) {
+  return (
+    <div>
+      <h3 className="text-xs font-medium text-muted-foreground mb-2">{title}</h3>
+      {movers.length === 0 ? (
+        <p className="text-sm text-muted-foreground/70">None.</p>
+      ) : (
+        <ul className="space-y-1.5">
+          {movers.map((m) => (
+            <li key={m.name} className="flex items-baseline justify-between gap-3 text-sm">
+              <Link
+                href={`/server/${encodeURIComponent(m.name)}`}
+                className="min-w-0 truncate font-mono text-xs text-foreground hover:text-primary"
+              >
+                {m.name}
+              </Link>
+              <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                <span className={GRADE_TEXT[m.fromGrade]}>{m.fromGrade}</span> {m.from} →{" "}
+                <span className={GRADE_TEXT[m.toGrade]}>{m.toGrade}</span> {m.to}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 export default function QualityPage() {
   const summary = getCensusSummary();
   const firstPage = queryCensus({ limit: 25 });
   const { graded, registry } = summary;
+  const movers = getCensusMovers();
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 py-10">
@@ -259,6 +293,22 @@ export default function QualityPage() {
           )}
         </Panel>
       </div>
+
+      {/* Changes since the previous run */}
+      {movers && (
+        <div className="mb-8">
+          <Panel title={`Changes since ${shortDate(movers.from)}`}>
+            <p className="text-sm text-muted-foreground mb-5">
+              {num(movers.gradeUp)} servers moved up a grade and {num(movers.gradeDown)} moved down
+              between the runs of {shortDate(movers.from)} and {shortDate(movers.to)}.
+            </p>
+            <div className="grid gap-8 md:grid-cols-2">
+              <MoverList title="Biggest improvements" movers={movers.improved} />
+              <MoverList title="Biggest drops" movers={movers.declined} />
+            </div>
+          </Panel>
+        </div>
+      )}
 
       {/* Leaderboard */}
       <div className="mb-8">

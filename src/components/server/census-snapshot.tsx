@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ClipboardCheck } from "lucide-react";
 import { CopyButton } from "@/components/ui/copy-button";
 import { STATUS_LABELS, ruleLabel, type CensusEntry, type Grade } from "@/lib/census";
+import type { HistoryPoint } from "@/lib/census-history";
 import { SITE_URL } from "@/lib/site";
 
 const BASE = SITE_URL;
@@ -25,8 +26,63 @@ function formatDate(iso: string): string {
   });
 }
 
+function shortDate(day: string): string {
+  return new Date(`${day}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+}
+
+/** The server's grade in each census run, with the change since the run before. */
+function GradeHistory({ history }: { history: HistoryPoint[] }) {
+  // Show the last twelve runs; one run on its own is not a trend
+  const points = history.slice(-12);
+  if (points.filter((p) => p.score !== null).length < 2) return null;
+
+  const [before, latest] = points.slice(-2);
+  const change =
+    before?.score != null && latest?.score != null ? latest.score - before.score : null;
+
+  return (
+    <div className="mt-5 border-t border-border/30 pt-4">
+      <div className="flex items-baseline justify-between gap-3 mb-2">
+        <p className="text-xs font-medium text-foreground">Grade by census run</p>
+        {change !== null && change !== 0 && (
+          <p
+            className={`text-xs tabular-nums ${change > 0 ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}`}
+          >
+            {change > 0 ? "+" : "−"}
+            {Math.abs(change)} since {shortDate(before!.date)}
+          </p>
+        )}
+      </div>
+      <ol className="flex flex-wrap gap-1.5">
+        {points.map((p) => (
+          <li
+            key={p.date}
+            title={p.score === null ? `${shortDate(p.date)}: not graded` : `${shortDate(p.date)}: ${p.score}/100`}
+            className="flex flex-col items-center gap-0.5"
+          >
+            <span
+              className={`inline-flex items-center justify-center w-7 h-7 rounded-md text-xs font-bold ${p.grade ? GRADE_BG[p.grade] : "bg-muted/30 text-muted-foreground"}`}
+            >
+              {p.grade ?? "–"}
+            </span>
+            <span className="text-[10px] text-muted-foreground/70">{shortDate(p.date)}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
 /** The server's result from the last registry census, rendered on the server. */
-export function CensusSnapshot({ entry, generatedAt }: { entry: CensusEntry; generatedAt: string }) {
+export function CensusSnapshot({
+  entry,
+  generatedAt,
+  history = [],
+}: {
+  entry: CensusEntry;
+  generatedAt: string;
+  history?: HistoryPoint[];
+}) {
   const date = formatDate(generatedAt);
 
   if (entry.status !== "ok" || !entry.grade) {
@@ -90,6 +146,8 @@ export function CensusSnapshot({ entry, generatedAt }: { entry: CensusEntry; gen
             </div>
           )}
         </div>
+
+        <GradeHistory history={history} />
 
         {rules.length > 0 ? (
           <ul className="mt-5 space-y-1.5 border-t border-border/30 pt-4">

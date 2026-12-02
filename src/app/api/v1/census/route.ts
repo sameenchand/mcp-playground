@@ -2,6 +2,7 @@ import { z } from "zod";
 import { apiResponse, apiError, corsOptions } from "@/lib/api-helpers";
 import { checkRateLimit, getClientIp } from "@/lib/api-security";
 import { CENSUS_STATUSES, GRADES, getCensusEntry, getCensusSummary, queryCensus } from "@/lib/census";
+import { getServerHistory } from "@/lib/census-history";
 
 const rateLimitMap = new Map<string, number[]>();
 
@@ -50,7 +51,7 @@ export function GET(req: Request) {
       if (!server) {
         return apiError(`Server "${name}" is not in the census.`, "NOT_FOUND", 404);
       }
-      return apiResponse({ server, generatedAt });
+      return apiResponse({ server, history: getServerHistory(name), generatedAt });
     }
 
     const page = queryCensus(query);
