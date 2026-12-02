@@ -238,9 +238,52 @@ function lintServer(result: InspectResult): LintIssue[] {
   return issues;
 }
 
+// ── Context cost ───────────────────────────────────────────────────────────
+
+export const CONTEXT_COST_RULE = "server-high-context-cost";
+
+export interface ContextCostTier {
+  /** Applies when the tool definitions cost more than this many tokens. */
+  over: number;
+  /** Highest score a server in this tier can receive. */
+  maxScore: number;
+  severity: Severity;
+}
+
+/**
+ * Tool definitions are loaded into every conversation, so a server that
+ * spends a large share of the context window cannot earn a top grade however
+ * tidy its schemas are. Each tier caps the score: B, C, D, then F.
+ */
+export const CONTEXT_COST_TIERS: readonly ContextCostTier[] = [
+  { over: 100_000, maxScore: 39, severity: "error" },
+  { over: 50_000, maxScore: 59, severity: "error" },
+  { over: 25_000, maxScore: 74, severity: "error" },
+  { over: 10_000, maxScore: 89, severity: "warning" },
+];
+
+export function contextCostTier(tokens: number): ContextCostTier | null {
+  return CONTEXT_COST_TIERS.find((tier) => tokens > tier.over) ?? null;
+}
+
+function lintContextCost(result: InspectResult, tokens: number): LintIssue[] {
+  const tier = contextCostTier(tokens);
+  if (!tier) return [];
+  const grade = scoreToGrade(tier.maxScore);
+  return [
+    {
+      target: result.serverInfo.name,
+      category: "server",
+      severity: tier.severity,
+      rule: CONTEXT_COST_RULE,
+      message: `Tool definitions cost about ${tokens.toLocaleString("en-US")} tokens in every conversation (over ${tier.over.toLocaleString("en-US")}). The grade is capped at ${grade}. Trim descriptions or split the server into smaller ones.`,
+    },
+  ];
+}
+
 // ── Scoring ────────────────────────────────────────────────────────────────
 
-function computeScore(issues: LintIssue[], result: InspectResult): number {
+function computeScore(issues: LintIssue[], result: InspectResult, tokens: number): number {
   const totalItems = result.tools.length + result.resources.length + result.prompts.length;
   if (totalItems === 0) return 0;
 
@@ -248,6 +291,8 @@ function computeScore(issues: LintIssue[], result: InspectResult): number {
   let score = 100;
 
   for (const issue of issues) {
+    // Context cost limits the score below instead of deducting points
+    if (issue.rule === CONTEXT_COST_RULE) continue;
     switch (issue.severity) {
       case "error":
         score -= 15;
@@ -269,7 +314,8 @@ function computeScore(issues: LintIssue[], result: InspectResult): number {
     score = Math.min(100, score + 5);
   }
 
-  return Math.max(0, Math.min(100, score));
+  const cap = contextCostTier(tokens)?.maxScore ?? 100;
+  return Math.max(0, Math.min(100, cap, score));
 }
 
 function scoreToGrade(score: number): "A" | "B" | "C" | "D" | "F" {
@@ -310,8 +356,10 @@ export function lintMcpServer(result: InspectResult): LintReport {
   }));
   const totalTokens = perTool.reduce((sum, t) => sum + t.tokens, 0);
 
+  issues.push(...lintContextCost(result, totalTokens));
+
   // Score & grade
-  const score = computeScore(issues, result);
+  const score = computeScore(issues, result, totalTokens);
   const grade = scoreToGrade(score);
 
   // If grade is F but no errors exist, the F came purely from accumulated warnings.

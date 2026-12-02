@@ -165,6 +165,7 @@ export const RULE_LABELS: Record<string, string> = {
   "server-no-name": "Server reports no name",
   "server-no-version": "Server reports no version",
   "server-duplicate-tools": "Duplicate tool names",
+  "server-high-context-cost": "Tool definitions cost more than 10,000 tokens",
   "sec-sensitive-path": "Metadata mentions credential files or paths",
   "sec-prompt-injection": "Metadata carries instructions for the model",
   "sec-hidden-characters": "Metadata contains hidden characters",
