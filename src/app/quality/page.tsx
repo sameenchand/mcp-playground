@@ -11,6 +11,7 @@ import {
   type Grade,
 } from "@/lib/census";
 import { getCensusMovers, type Mover } from "@/lib/census-history";
+import { SITE_URL } from "@/lib/site";
 
 const num = (n: number) => n.toLocaleString("en-US");
 
@@ -341,6 +342,11 @@ export default function QualityPage() {
               public API
             </Link>
             .
+          </li>
+          <li>
+            Agents can query the census directly through its MCP server at{" "}
+            <code className="font-mono text-xs">{SITE_URL}/mcp</code>, for example to check a server&apos;s
+            grade before installing it.
           </li>
         </ul>
       </Panel>
