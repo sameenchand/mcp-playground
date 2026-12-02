@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.sameenchand/mcp-census",
+  "title": "MCP Server Census",
+  "description": "Quality grades for every remote MCP server in the registry, plus live linting of any endpoint.",
+  "repository": {
+    "url": "https://github.com/sameenchand/mcp-playground",
+    "source": "github"
+  },
+  "version": "1.0.0",
+  "websiteUrl": "https://www.mcpplayground.tech/quality",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://www.mcpplayground.tech/mcp"
+    }
+  ]
+}
