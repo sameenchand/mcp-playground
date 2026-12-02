@@ -211,6 +211,29 @@ mcpx health https://your-server.com/mcp --format json`} />
             ]} />
           </div>
 
+          {/* mcpx grade */}
+          <div>
+            <h3 className="text-base font-semibold text-foreground mb-1 font-mono">
+              mcpx grade &lt;registry-name&gt;
+            </h3>
+            <p className="mb-3 text-xs">
+              Look up a registry server&apos;s grade from the weekly{" "}
+              <Link href="/quality" className="text-primary hover:underline underline-offset-4">
+                census
+              </Link>{" "}
+              without connecting to it. Use it to check a server before installing it, or to fail CI
+              when a server you depend on slips.
+            </p>
+            <CodeBlock code={`mcpx grade io.github.owner/server
+
+# Fail below a B
+mcpx grade io.github.owner/server --min-grade B`} />
+            <OptionsTable rows={[
+              { flag: "--min-grade <grade>", desc: "Exit 1 if the grade is below threshold", default: "—" },
+              { flag: "--format json", desc: "Output JSON, including the grade in each past census run", default: "—" },
+            ]} />
+          </div>
+
         </div>
       </section>
 
