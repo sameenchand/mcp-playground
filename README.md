@@ -211,6 +211,8 @@ The registry census is also available as a remote MCP server, so an agent can ch
 | `census_summary` | Headline numbers from the latest census |
 | `lint_server` | Connect to a public endpoint now and grade it (10 per minute per IP) |
 
+`server.json` holds the listing for the official MCP registry. Publish it with [`mcp-publisher`](https://github.com/modelcontextprotocol/registry): `mcp-publisher login github`, then `mcp-publisher publish`.
+
 ## Project Structure
 
 ```
