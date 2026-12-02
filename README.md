@@ -109,7 +109,7 @@ Add a badge to your README so users can test your server instantly:
 Show your quality grade from the registry census (use your server's registry name):
 
 ```markdown
-[![MCP quality](https://mcpplayground.tech/api/v1/badge?server=YOUR_REGISTRY_NAME)](https://mcpplayground.tech/server/YOUR_REGISTRY_NAME)
+[![MCP quality](https://www.mcpplayground.tech/api/v1/badge?server=YOUR_REGISTRY_NAME)](https://mcpplayground.tech/server/YOUR_REGISTRY_NAME)
 ```
 
 Embed a live demo in your documentation:
@@ -167,7 +167,7 @@ GitHub Action:
 
 ## Public API
 
-MCP Playground exposes a free, CORS-enabled REST API at `https://mcpplayground.tech/api/v1/`:
+MCP Playground exposes a free, CORS-enabled REST API at `https://www.mcpplayground.tech/api/v1/`:
 
 | Endpoint | Description | Rate Limit |
 |----------|-------------|------------|
@@ -178,16 +178,16 @@ MCP Playground exposes a free, CORS-enabled REST API at `https://mcpplayground.t
 
 ```bash
 # Check if a server is up
-curl "https://mcpplayground.tech/api/v1/health?url=https://mcp.deepwiki.com/mcp"
+curl "https://www.mcpplayground.tech/api/v1/health?url=https://mcp.deepwiki.com/mcp"
 
 # List all tools for a server
-curl "https://mcpplayground.tech/api/v1/inspect?url=https://mcp.deepwiki.com/mcp"
+curl "https://www.mcpplayground.tech/api/v1/inspect?url=https://mcp.deepwiki.com/mcp"
 
 # Search the registry
-curl "https://mcpplayground.tech/api/v1/registry/servers?q=filesystem&limit=5"
+curl "https://www.mcpplayground.tech/api/v1/registry/servers?q=filesystem&limit=5"
 
 # Lint a server (grade + token estimate)
-curl "https://mcpplayground.tech/api/v1/lint?url=https://mcp.deepwiki.com/mcp"
+curl "https://www.mcpplayground.tech/api/v1/lint?url=https://mcp.deepwiki.com/mcp"
 ```
 
 Full API documentation: [mcpplayground.tech/docs/api](https://mcpplayground.tech/docs/api)

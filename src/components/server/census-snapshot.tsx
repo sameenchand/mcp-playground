@@ -2,8 +2,9 @@ import Link from "next/link";
 import { ClipboardCheck } from "lucide-react";
 import { CopyButton } from "@/components/ui/copy-button";
 import { STATUS_LABELS, ruleLabel, type CensusEntry, type Grade } from "@/lib/census";
+import { SITE_URL } from "@/lib/site";
 
-const BASE = process.env.NEXT_PUBLIC_BASE_URL ?? "https://mcpplayground.tech";
+const BASE = SITE_URL;
 
 const GRADE_BG: Record<Grade, string> = {
   A: "bg-green-500/15 text-green-600 dark:text-green-400",
