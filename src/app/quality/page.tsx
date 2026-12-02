@@ -7,6 +7,7 @@ import {
   getCensusSummary,
   queryCensus,
   ruleLabel,
+  type CensusSummary,
   type Grade,
 } from "@/lib/census";
 
@@ -44,9 +45,14 @@ const GRADE_TEXT: Record<Grade, string> = {
   F: "text-red-600 dark:text-red-400",
 };
 
+/** Servers with at least one tool parameter that has no description. */
+function undocumentedParams(summary: CensusSummary): number {
+  return summary.rules.find((r) => r.rule === "prop-no-description")?.servers ?? 0;
+}
+
 export function generateMetadata(): Metadata {
   const summary = getCensusSummary();
-  const description = `Quality grades for ${num(summary.graded)} live MCP servers. ${pct(summary.grades.F, summary.graded)} get an F, and ${pct(summary.over10kTokens, summary.graded)} cost more than 10,000 tokens before the first message.`;
+  const description = `Quality grades for ${num(summary.graded)} live MCP servers. ${pct(undocumentedParams(summary), summary.graded)} have parameters with no description, and ${pct(summary.over10kTokens, summary.graded)} cost more than 10,000 tokens before the first message.`;
   return {
     title: "State of MCP Server Quality",
     description,
@@ -129,9 +135,9 @@ export default function QualityPage() {
           note={`${pct(graded, registry.scanned)} of servers contacted`}
         />
         <Stat
-          label="Grade F"
-          value={pct(summary.grades.F, graded)}
-          note={`${num(summary.grades.F)} servers`}
+          label="Undocumented parameters"
+          value={pct(undocumentedParams(summary), graded)}
+          note={`${num(undocumentedParams(summary))} servers leave the model guessing`}
         />
         <Stat
           label="Over 10,000 tokens"

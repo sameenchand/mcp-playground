@@ -61,7 +61,10 @@ export default function OGImage() {
           {[
             { label: "Servers contacted", value: num(summary.registry.scanned) },
             { label: "Graded", value: num(summary.graded) },
-            { label: "Grade F", value: share(summary.grades.F) },
+            {
+              label: "Undocumented params",
+              value: share(summary.rules.find((r) => r.rule === "prop-no-description")?.servers ?? 0),
+            },
             { label: "Over 10k tokens", value: share(summary.over10kTokens) },
           ].map(({ label, value }) => (
             <div

@@ -48,7 +48,24 @@ describe("lintMcpServer", () => {
   it("deducts for a tool without a description", () => {
     const report = lintMcpServer(server({ tools: [{ ...goodTool, description: undefined }] }));
     expect(report.issues.map((i) => i.rule)).toContain("tool-no-description");
-    expect(report.score).toBe(85);
+    expect(report.score).toBe(70);
+  });
+
+  it("does not depend on how many tools a server has", () => {
+    const undescribed = (name: string) => ({
+      ...goodTool,
+      name,
+      inputSchema: { type: "object", properties: { city: { type: "string" } }, required: ["city"] },
+    });
+    const copies = (count: number) => Array.from({ length: count }, (_, i) => undescribed(`tool_${i}`));
+    expect(lintMcpServer(server({ tools: copies(1) })).score).toBe(90);
+    expect(lintMcpServer(server({ tools: copies(60) })).score).toBe(90);
+  });
+
+  it("limits what a single item can cost to its own share", () => {
+    const broken = { name: "broken", inputSchema: { type: "object", properties: { a: {}, b: {}, c: {}, d: {} } } };
+    const rest = Array.from({ length: 9 }, (_, i) => ({ ...goodTool, name: `ok_${i}` }));
+    expect(lintMcpServer(server({ tools: [broken, ...rest] })).score).toBe(90);
   });
 });
 

@@ -283,39 +283,27 @@ function lintContextCost(result: InspectResult, tokens: number): LintIssue[] {
 
 // ── Scoring ────────────────────────────────────────────────────────────────
 
-function computeScore(issues: LintIssue[], result: InspectResult, tokens: number): number {
-  const totalItems = result.tools.length + result.resources.length + result.prompts.length;
-  if (totalItems === 0) return 0;
+/** Points an item loses for each issue of a given severity. */
+export const DEDUCTIONS: Readonly<Record<Severity, number>> = { error: 30, warning: 10, info: 2 };
 
-  // Start at 100, deduct per issue
-  let score = 100;
+function pointsLost(issues: LintIssue[]): number {
+  return issues.reduce((sum, issue) => sum + DEDUCTIONS[issue.severity], 0);
+}
 
-  for (const issue of issues) {
-    // Context cost limits the score below instead of deducting points
-    if (issue.rule === CONTEXT_COST_RULE) continue;
-    switch (issue.severity) {
-      case "error":
-        score -= 15;
-        break;
-      case "warning":
-        score -= 5;
-        break;
-      case "info":
-        score -= 1;
-        break;
-    }
-  }
+/**
+ * Every tool, resource and prompt is scored out of 100 and the server gets
+ * the average, so a server is judged on how well its items are described and
+ * not on how many it has. Server-wide problems come off the average in full,
+ * and context cost limits the result.
+ */
+function computeScore(itemLosses: number[], serverWide: LintIssue[], tokens: number): number {
+  if (itemLosses.length === 0) return 0;
 
-  // Bonus: well-described tools (all tools have descriptions > 20 chars)
-  const wellDescribed = result.tools.every(
-    (t) => t.description && t.description.trim().length >= 20,
-  );
-  if (wellDescribed && result.tools.length > 0) {
-    score = Math.min(100, score + 5);
-  }
+  const lost = itemLosses.reduce((sum, loss) => sum + Math.min(100, loss), 0);
+  const average = 100 - lost / itemLosses.length;
 
   const cap = contextCostTier(tokens)?.maxScore ?? 100;
-  return Math.max(0, Math.min(100, cap, score));
+  return Math.max(0, Math.min(cap, Math.round(average - pointsLost(serverWide))));
 }
 
 function scoreToGrade(score: number): "A" | "B" | "C" | "D" | "F" {
@@ -329,25 +317,16 @@ function scoreToGrade(score: number): "A" | "B" | "C" | "D" | "F" {
 // ── Main linter ────────────────────────────────────────────────────────────
 
 export function lintMcpServer(result: InspectResult): LintReport {
-  const issues: LintIssue[] = [];
+  const serverIssues = lintServer(result);
 
-  // Lint server-level
-  issues.push(...lintServer(result));
+  // One list of issues per tool, resource and prompt
+  const itemIssues = [
+    ...result.tools.map(lintTool),
+    ...result.resources.map(lintResource),
+    ...result.prompts.map(lintPrompt),
+  ];
 
-  // Lint each tool
-  for (const tool of result.tools) {
-    issues.push(...lintTool(tool));
-  }
-
-  // Lint each resource
-  for (const resource of result.resources) {
-    issues.push(...lintResource(resource));
-  }
-
-  // Lint each prompt
-  for (const prompt of result.prompts) {
-    issues.push(...lintPrompt(prompt));
-  }
+  const issues: LintIssue[] = [...serverIssues, ...itemIssues.flat()];
 
   // Token estimate
   const perTool = result.tools.map((tool) => ({
@@ -359,7 +338,11 @@ export function lintMcpServer(result: InspectResult): LintReport {
   issues.push(...lintContextCost(result, totalTokens));
 
   // Score & grade
-  const score = computeScore(issues, result, totalTokens);
+  const score = computeScore(
+    itemIssues.map(pointsLost),
+    serverIssues,
+    totalTokens,
+  );
   const grade = scoreToGrade(score);
 
   // If grade is F but no errors exist, the F came purely from accumulated warnings.
