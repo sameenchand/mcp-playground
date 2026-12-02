@@ -21,11 +21,16 @@ import { fetchServerById } from "@/lib/registry-api";
 import { ServerQualityPanel } from "@/components/server/server-quality-panel";
 import { CensusSnapshot } from "@/components/server/census-snapshot";
 import { getCensusEntry, getCensusSummary, type CensusEntry } from "@/lib/census";
+import { getServerHistory, type HistoryPoint } from "@/lib/census-history";
 
-function findCensusEntry(id: string): { entry: CensusEntry; generatedAt: string } | null {
+function findCensusEntry(
+  id: string,
+): { entry: CensusEntry; generatedAt: string; history: HistoryPoint[] } | null {
   try {
     const entry = getCensusEntry(id);
-    return entry ? { entry, generatedAt: getCensusSummary().generatedAt } : null;
+    return entry
+      ? { entry, generatedAt: getCensusSummary().generatedAt, history: getServerHistory(id) }
+      : null;
   } catch (error) {
     console.error(`Failed to read census entry for ${id}:`, error);
     return null;
@@ -264,7 +269,7 @@ export default async function ServerPage({ params }: ServerPageProps) {
       )}
 
       {/* Result from the last registry census */}
-      {census && <CensusSnapshot entry={census.entry} generatedAt={census.generatedAt} />}
+      {census && <CensusSnapshot entry={census.entry} generatedAt={census.generatedAt} history={census.history} />}
 
       {/* Quality Report — auto-scans the live endpoint */}
       {hasRemote && <ServerQualityPanel url={server.remoteUrl!} />}

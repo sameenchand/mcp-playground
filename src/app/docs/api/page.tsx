@@ -432,7 +432,7 @@ export default function ApiDocsPage() {
         </h4>
         <div className="divide-y divide-border/30 mb-4">
           <Param name="name" type="string">
-            Return a single server by its registry name (e.g. <code className="text-xs bg-muted/50 px-1 py-0.5 rounded">com.example/server</code>). Other parameters are ignored.
+            Return a single server by its registry name (e.g. <code className="text-xs bg-muted/50 px-1 py-0.5 rounded">com.example/server</code>), with a <code className="text-xs bg-muted/50 px-1 py-0.5 rounded">history</code> array of its score and grade in each census run, oldest first. Other parameters are ignored.
           </Param>
           <Param name="q" type="string">
             Search by registry name or host (case-insensitive substring).
@@ -494,8 +494,8 @@ curl "${BASE}/api/v1/census?name=com.example/server"`}
                   rules: { "tool-long-description": 4, "tool-no-required": 2 },
                 },
               ],
-              pagination: { total: 28335, limit: 1, offset: 0, hasMore: true },
-              generatedAt: "2026-11-29T22:38:10.339Z",
+              pagination: { total: 27435, limit: 1, offset: 0, hasMore: true },
+              generatedAt: "2026-12-02T04:40:26.086Z",
               _meta: { api: "v1", docs: `${BASE}/docs/api` },
             },
             null,

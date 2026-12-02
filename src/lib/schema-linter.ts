@@ -306,7 +306,7 @@ function computeScore(itemLosses: number[], serverWide: LintIssue[], tokens: num
   return Math.max(0, Math.min(cap, Math.round(average - pointsLost(serverWide))));
 }
 
-function scoreToGrade(score: number): "A" | "B" | "C" | "D" | "F" {
+export function scoreToGrade(score: number): "A" | "B" | "C" | "D" | "F" {
   if (score >= 90) return "A";
   if (score >= 75) return "B";
   if (score >= 60) return "C";
