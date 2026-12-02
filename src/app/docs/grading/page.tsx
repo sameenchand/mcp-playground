@@ -27,7 +27,7 @@ function RuleRow({
         : "bg-blue-500/10 text-blue-500 border-blue-500/20";
 
   const points =
-    pointsOverride ?? (severity === "error" ? "−15 pts" : severity === "warning" ? "−5 pts" : "−1 pt");
+    pointsOverride ?? (severity === "error" ? "−30 pts" : severity === "warning" ? "−10 pts" : "−2 pts");
 
   return (
     <tr className="border-b border-border/20 hover:bg-muted/5 transition-colors">
@@ -84,7 +84,7 @@ export default function GradingPage() {
           {[
             ["Connect", "We open a live connection to the server using the MCP SDK and call initialize, tools/list, resources/list, and prompts/list."],
             ["Lint", "Each tool, resource, prompt, and the server itself is checked against the rules below. Each violation is recorded with a severity."],
-            ["Score", "We start at 100 and deduct points per violation. A bonus of +5 is added if every tool has a description of at least 20 characters."],
+            ["Score", "Every tool, resource and prompt starts at 100 and loses points for each violation, down to a minimum of 0. The server's score is the average, so it reflects how well items are described and not how many there are. Server-level problems are then taken off the average in full."],
             ["Grade", "The numeric score is mapped to a letter grade using fixed thresholds."],
           ].map(([step, desc], i) => (
             <li key={step} className="flex gap-4">
@@ -103,12 +103,15 @@ export default function GradingPage() {
       <section className="mb-10">
         <h2 className="text-xl font-semibold text-foreground mb-4">Scoring Formula</h2>
         <div className="rounded-lg bg-muted/20 border border-border/50 p-4 font-mono text-sm space-y-1 text-foreground">
-          <p>score = 100</p>
-          <p className="text-red-500">score −= 15 × (number of errors)</p>
-          <p className="text-yellow-600 dark:text-yellow-400">score −= 5 × (number of warnings)</p>
-          <p className="text-blue-500">score −= 1 × (number of infos)</p>
-          <p className="text-green-500">score += 5 if all tools have descriptions ≥ 20 chars</p>
-          <p className="text-muted-foreground">score = clamp(score, 0, 100)</p>
+          <p className="text-muted-foreground">for each tool, resource and prompt:</p>
+          <p className="pl-4">item = 100</p>
+          <p className="pl-4 text-red-500">item −= 30 × (its errors)</p>
+          <p className="pl-4 text-yellow-600 dark:text-yellow-400">item −= 10 × (its warnings)</p>
+          <p className="pl-4 text-blue-500">item −= 2 × (its infos)</p>
+          <p className="pl-4 text-muted-foreground">item = max(item, 0)</p>
+          <p>score = average of all items</p>
+          <p className="text-red-500">score −= 30, 10 or 2 for each server-level issue</p>
+          <p className="text-muted-foreground">score = clamp(round(score), 0, 100)</p>
           <p className="text-orange-500">score = min(score, context cost cap)</p>
           <p className="text-muted-foreground">score = 0 if server has no tools, resources, or prompts</p>
         </div>
@@ -413,11 +416,11 @@ export default function GradingPage() {
             },
             {
               grade: "C → B",
-              tip: "Add descriptions to each tool parameter. This clears the prop-no-description warnings which cost 5 points each.",
+              tip: "Add descriptions to each tool parameter. This clears the prop-no-description warnings, which cost a tool 10 points each.",
             },
             {
               grade: "B → A",
-              tip: "Add types to all parameters, keep descriptions under 300 characters, and make sure all tools have descriptions ≥ 20 characters to earn the +5 bonus.",
+              tip: "Add types to all parameters, keep descriptions under 500 characters, and keep the total context cost under 10,000 tokens.",
             },
           ].map(({ grade, tip }) => (
             <div key={grade} className="flex gap-4 rounded-lg border border-border/40 p-4">

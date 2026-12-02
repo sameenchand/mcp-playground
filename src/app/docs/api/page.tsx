@@ -330,7 +330,7 @@ export default function ApiDocsPage() {
         <div className="mt-4 rounded-lg bg-muted/10 border border-border/40 px-4 py-3 text-xs text-muted-foreground">
           <strong className="text-foreground font-medium">Grades:</strong>{" "}
           A (90–100) · B (75–89) · C (60–74) · D (40–59) · F (0–39).
-          Each error deducts 15 points, warning 5 points, info 1 point.
+          Each item is scored out of 100 (error −30, warning −10, info −2) and the server gets the average.
           Servers with no tools automatically receive F.
         </div>
       </Endpoint>

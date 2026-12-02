@@ -286,12 +286,12 @@ jobs:
         <h2 className="text-lg font-semibold text-foreground mb-4">Grading Reference</h2>
         <div className="grid sm:grid-cols-2 gap-4">
           <div>
-            <p className="text-xs font-medium text-foreground mb-2">Deductions per issue</p>
+            <p className="text-xs font-medium text-foreground mb-2">Deductions per issue, averaged across items</p>
             <div className="rounded-lg border border-border/50 overflow-hidden text-xs">
               {[
-                { severity: "Error", pts: "−15 pts" },
-                { severity: "Warning", pts: "−5 pts" },
-                { severity: "Info", pts: "−1 pt" },
+                { severity: "Error", pts: "−30 pts" },
+                { severity: "Warning", pts: "−10 pts" },
+                { severity: "Info", pts: "−2 pts" },
               ].map((row, i) => (
                 <div key={row.severity} className={`flex justify-between px-4 py-2.5 ${i % 2 === 0 ? "bg-muted/10" : ""}`}>
                   <span>{row.severity}</span>
