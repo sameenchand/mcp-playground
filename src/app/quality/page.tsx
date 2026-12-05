@@ -172,6 +172,12 @@ export default function QualityPage() {
           . Only public metadata was read: no tools were called and no credentials were sent.{" "}
           <Link href="/docs/grading" className="text-primary hover:underline underline-offset-4">
             How grades are calculated →
+          </Link>{" "}
+          <Link
+            href="/reports/state-of-mcp-december-2026"
+            className="text-primary hover:underline underline-offset-4"
+          >
+            Read the December 2026 report →
           </Link>
         </p>
       </div>
