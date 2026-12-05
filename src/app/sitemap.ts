@@ -14,6 +14,7 @@ const STATIC_ROUTES: MetadataRoute.Sitemap = [
   { url: `${BASE}/playground`,               priority: 0.8, changeFrequency: "monthly" },
   { url: `${BASE}/lint`,                     priority: 0.7, changeFrequency: "monthly" },
   { url: `${BASE}/quality`,                  priority: 0.7, changeFrequency: "daily"   },
+  { url: `${BASE}/reports/state-of-mcp-december-2026`, priority: 0.7, changeFrequency: "monthly" },
   { url: `${BASE}/about`,                    priority: 0.5, changeFrequency: "monthly" },
   { url: `${BASE}/docs`,                     priority: 0.6, changeFrequency: "weekly"  },
   { url: `${BASE}/docs/getting-started`,     priority: 0.6, changeFrequency: "weekly"  },

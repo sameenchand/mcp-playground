@@ -26,6 +26,7 @@ The latest census (${day}) contacted ${num(summary.registry.scanned)} servers an
 - [API reference](${base}/docs/api): all public endpoints with examples.
 - [CI and CLI](${base}/docs/ci): mcpx lint and mcpx grade in GitHub Actions, with --min-grade gates.
 - [Quality report](${base}/quality): the latest census results.
+- [The State of MCP Servers, December 2026](${base}/reports/state-of-mcp-december-2026): findings from the census of December 2, 2026.
 
 ## Optional
 
