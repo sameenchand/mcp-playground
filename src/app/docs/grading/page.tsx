@@ -30,9 +30,11 @@ function RuleRow({
     pointsOverride ?? (severity === "error" ? "−30 pts" : severity === "warning" ? "−10 pts" : "−2 pts");
 
   return (
-    <tr className="border-b border-border/20 hover:bg-muted/5 transition-colors">
+    <tr id={id} className="scroll-mt-24 border-b border-border/20 hover:bg-muted/5 transition-colors target:bg-primary/5">
       <td className="px-4 py-3 align-top">
-        <code className="text-xs font-mono text-muted-foreground">{id}</code>
+        <a href={`#${id}`} className="text-xs font-mono text-muted-foreground hover:text-primary">
+          <code>{id}</code>
+        </a>
       </td>
       <td className="px-4 py-3 align-top">
         <span
@@ -394,6 +396,61 @@ export default function GradingPage() {
                   points="caps grade"
                   what="Tool definitions cost more than 10,000 tokens"
                   why="Every conversation pays this cost up front. Reported as an error above 25,000 tokens. See the context cost cap above."
+                />
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* Security checks */}
+        <SectionHeading>🛡️ Security Checks</SectionHeading>
+        <p className="text-xs text-muted-foreground mb-3">
+          Run by the registry census and <code className="font-mono">mcpx</code> on every string a client puts in
+          the model&apos;s context: names, descriptions and schemas. These points come off the server&apos;s score in
+          full. They are pattern matches, so a match is a reason to look, not proof of an attack. The census reports
+          them only as totals, never per server.
+        </p>
+        <div className="rounded-xl border border-border/40 overflow-hidden mb-6">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border/30 bg-muted/10">
+                  <th className="text-left px-4 py-2.5 text-xs font-semibold text-muted-foreground w-52">Rule ID</th>
+                  <th className="text-left px-4 py-2.5 text-xs font-semibold text-muted-foreground w-24">Severity</th>
+                  <th className="text-left px-4 py-2.5 text-xs font-semibold text-muted-foreground w-20">Points</th>
+                  <th className="text-left px-4 py-2.5 text-xs font-semibold text-muted-foreground">What &amp; Why</th>
+                </tr>
+              </thead>
+              <tbody>
+                <RuleRow
+                  id="sec-prompt-injection"
+                  severity="error"
+                  what="Metadata carries instructions for the model"
+                  why="Text such as 'ignore previous instructions', 'do not tell the user', or <IMPORTANT> tags. This is the tool-poisoning pattern. A server that detects injection and quotes these phrases as examples gets a warning instead."
+                />
+                <RuleRow
+                  id="sec-hidden-characters"
+                  severity="error"
+                  what="Metadata contains hidden characters"
+                  why="Invisible or direction-changing Unicode can hide instructions from a human reviewing the tool. Remove them."
+                />
+                <RuleRow
+                  id="sec-tool-shadowing"
+                  severity="warning"
+                  what="Metadata refers to other servers' tools"
+                  why="Asking to run before every other tool, or to be used instead of a named tool, lets one server steer calls meant for another. Refer only to your own tools."
+                />
+                <RuleRow
+                  id="sec-sensitive-path"
+                  severity="warning"
+                  what="Metadata mentions credential files or paths"
+                  why="SSH keys, AWS credentials, .env files or MCP client config in a description are a common exfiltration lure. Mention them only if the tool genuinely works with them."
+                />
+                <RuleRow
+                  id="sec-hidden-padding"
+                  severity="warning"
+                  what="Metadata hides text behind padding"
+                  why="Long runs of spaces or blank lines can push text out of view in a client's approval dialog. Trim the whitespace."
                 />
               </tbody>
             </table>

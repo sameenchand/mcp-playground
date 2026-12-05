@@ -177,6 +177,11 @@ export function ruleLabel(rule: string): string {
   return RULE_LABELS[rule] ?? rule;
 }
 
+/** Where a rule is explained, or null for a rule the docs don't cover. */
+export function ruleDocsHref(rule: string): string | null {
+  return rule in RULE_LABELS ? `/docs/grading#${rule}` : null;
+}
+
 const MAX_LIMIT = 100;
 const DEFAULT_LIMIT = 25;
 

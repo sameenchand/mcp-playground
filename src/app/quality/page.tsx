@@ -6,6 +6,7 @@ import {
   STATUS_LABELS,
   getCensusSummary,
   queryCensus,
+  ruleDocsHref,
   ruleLabel,
   type CensusSummary,
   type Grade,
@@ -82,12 +83,30 @@ function Panel({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-function BarRow({ label, value, share, mono }: { label: string; value: string; share: number; mono?: string }) {
+function BarRow({
+  label,
+  value,
+  share,
+  mono,
+  href,
+}: {
+  label: string;
+  value: string;
+  share: number;
+  mono?: string;
+  href?: string | null;
+}) {
   return (
     <li>
       <div className="flex items-baseline justify-between gap-3 text-sm">
         <span className="text-foreground min-w-0">
-          {label}
+          {href ? (
+            <Link href={href} className="hover:text-primary hover:underline underline-offset-4">
+              {label}
+            </Link>
+          ) : (
+            label
+          )}
           {mono && <code className="ml-2 text-[11px] text-muted-foreground/70 font-mono">{mono}</code>}
         </span>
         <span className="text-xs text-muted-foreground tabular-nums shrink-0">{value}</span>
@@ -279,6 +298,7 @@ export default function QualityPage() {
                 key={r.rule}
                 label={ruleLabel(r.rule)}
                 mono={r.rule}
+                href={ruleDocsHref(r.rule)}
                 value={`${num(r.servers)} · ${pct(r.servers, graded)}`}
                 share={r.servers / Math.max(graded, 1)}
               />
