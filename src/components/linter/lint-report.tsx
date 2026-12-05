@@ -187,7 +187,19 @@ function IssueGroup({
               <div className="min-w-0">
                 <p className="text-sm text-foreground">{issue.message}</p>
                 <p className="text-[10px] text-muted-foreground/60 font-mono mt-0.5">
-                  {issue.rule}
+                  {issue.rule === "server-grade-f" ? (
+                    issue.rule
+                  ) : (
+                    <a
+                      href={`/docs/grading#${issue.rule}`}
+                      target="_blank"
+                      rel="noopener"
+                      className="hover:text-primary hover:underline underline-offset-2"
+                      title="How to fix this"
+                    >
+                      {issue.rule}
+                    </a>
+                  )}
                 </p>
               </div>
             </div>

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ClipboardCheck } from "lucide-react";
 import { CopyButton } from "@/components/ui/copy-button";
-import { STATUS_LABELS, ruleLabel, type CensusEntry, type Grade } from "@/lib/census";
+import { STATUS_LABELS, ruleDocsHref, ruleLabel, type CensusEntry, type Grade } from "@/lib/census";
 import type { HistoryPoint } from "@/lib/census-history";
 import { SITE_URL } from "@/lib/site";
 
@@ -28,6 +28,20 @@ function formatDate(iso: string): string {
 
 function shortDate(day: string): string {
   return new Date(`${day}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+}
+
+function RuleName({ rule }: { rule: string }) {
+  const href = ruleDocsHref(rule);
+  if (!href) return <span className="text-muted-foreground">{ruleLabel(rule)}</span>;
+  return (
+    <Link
+      href={href}
+      className="text-muted-foreground hover:text-primary hover:underline underline-offset-4"
+      title="How to fix this"
+    >
+      {ruleLabel(rule)}
+    </Link>
+  );
 }
 
 /** The server's grade in each census run, with the change since the run before. */
@@ -153,7 +167,7 @@ export function CensusSnapshot({
           <ul className="mt-5 space-y-1.5 border-t border-border/30 pt-4">
             {rules.map(([rule, count]) => (
               <li key={rule} className="flex items-baseline justify-between gap-3 text-sm">
-                <span className="text-muted-foreground">{ruleLabel(rule)}</span>
+                <RuleName rule={rule} />
                 <span className="text-xs text-muted-foreground/70 tabular-nums shrink-0">×{num(count)}</span>
               </li>
             ))}

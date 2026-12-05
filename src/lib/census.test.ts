@@ -5,6 +5,7 @@ import {
   getCensusSummary,
   queryCensus,
   queryRows,
+  ruleDocsHref,
   toEntry,
   type CensusData,
   type CensusRow,
@@ -114,5 +115,17 @@ describe("bundled snapshot", () => {
     expect(first).toBeDefined();
     expect(getCensusEntry(first!.name)).toEqual(first);
     expect(getCensusEntry("does/not-exist")).toBeNull();
+  });
+});
+
+describe("ruleDocsHref", () => {
+  it("links known rules to their row in the grading docs", () => {
+    expect(ruleDocsHref("prop-no-description")).toBe("/docs/grading#prop-no-description");
+    expect(ruleDocsHref("sec-hidden-characters")).toBe("/docs/grading#sec-hidden-characters");
+  });
+
+  it("returns null for rules the docs don't cover", () => {
+    expect(ruleDocsHref("server-grade-f")).toBeNull();
+    expect(ruleDocsHref("made-up")).toBeNull();
   });
 });
