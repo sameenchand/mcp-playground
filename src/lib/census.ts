@@ -44,6 +44,8 @@ export interface CensusRow {
   /** rule id -> number of times it fired */
   rules?: Record<string, number>;
   detail?: string;
+  auth?: AuthKind;
+  authGaps?: string[];
 }
 
 export interface CensusData {
@@ -68,7 +70,27 @@ export interface CensusEntry {
   errors?: number;
   warnings?: number;
   rules?: Record<string, number>;
+  /** For a server that asks for credentials: whether a standard client could sign in by itself. */
+  auth?: AuthKind;
+  /** What such a client would be missing. */
+  authGaps?: string[];
 }
+
+export type AuthKind = "oauth" | "partial" | "manual";
+
+export const AUTH_LABELS: Record<AuthKind, string> = {
+  oauth: "An MCP client can sign in by itself",
+  partial: "OAuth is advertised, but something a client needs is missing",
+  manual: "No OAuth discovery: you have to obtain a credential and paste it in",
+};
+
+export const AUTH_GAP_LABELS: Record<string, string> = {
+  "no-challenge": "The 401 response does not point to its resource metadata",
+  "no-resource-metadata": "No protected resource metadata (RFC 9728)",
+  "no-issuer-metadata": "The authorization server does not describe itself",
+  "no-pkce": "PKCE with S256 is not advertised",
+  "no-registration": "No client ID metadata documents and no dynamic registration",
+};
 
 export interface Quantiles {
   median: number;
@@ -218,6 +240,10 @@ function quantiles(values: number[]): Quantiles {
  */
 export function toEntry(row: CensusRow): CensusEntry {
   const entry: CensusEntry = { name: row.name, host: row.host, status: row.status };
+  if (row.status === "auth-required" && row.auth) {
+    entry.auth = row.auth;
+    if (row.authGaps?.length) entry.authGaps = row.authGaps;
+  }
   if (row.status !== "ok") return entry;
 
   const rules: Record<string, number> = {};

@@ -9,6 +9,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { GRADES, getCensusEntry, getCensusSummary, queryCensus, ruleLabel, type CensusEntry } from "@/lib/census";
 import { getServerHistory } from "@/lib/census-history";
+import { describeChange, getServerChanges } from "@/lib/census-changes";
 import { inspectMcpServer } from "@/lib/mcp-client";
 import { lintMcpServer } from "@/lib/schema-linter";
 import { validateMcpUrl } from "@/lib/api-security";
@@ -82,6 +83,37 @@ export function createCensusMcpServer({ lintLimited }: CensusMcpOptions): McpSer
       }
       const { generatedAt } = getCensusSummary();
       return result({ server: describe(entry), history: getServerHistory(name), censusDate: generatedAt });
+    },
+  );
+
+  server.registerTool(
+    "get_server_changes",
+    {
+      title: "Get what a server changed",
+      description:
+        "List what one MCP server changed between weekly census runs: tools added, removed or rewritten, whether its " +
+        "version changed, and whether it started or stopped asking for credentials. " +
+        "Use it to re-check a server you approved earlier. An empty list means no change was seen.",
+      inputSchema: {
+        name: z
+          .string()
+          .min(1)
+          .max(300)
+          .describe('Registry name of the server, for example "io.github.owner/server". Use search_servers to find it.'),
+      },
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async ({ name }) => {
+      if (!getCensusEntry(name)) {
+        return failure(`"${name}" is not in the census. Use search_servers to find the registry name.`);
+      }
+      const changes = getServerChanges(name).map(({ date, from, change }) => ({
+        date,
+        comparedWith: from,
+        summary: describeChange(change),
+        ...change,
+      }));
+      return result({ name, changes, page: pageUrl(name) });
     },
   );
 

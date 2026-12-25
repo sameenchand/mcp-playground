@@ -22,14 +22,15 @@ import { ServerQualityPanel } from "@/components/server/server-quality-panel";
 import { CensusSnapshot } from "@/components/server/census-snapshot";
 import { getCensusEntry, getCensusSummary, type CensusEntry } from "@/lib/census";
 import { getServerHistory, type HistoryPoint } from "@/lib/census-history";
+import { getServerChanges, type DatedChange } from "@/lib/census-changes";
 
 function findCensusEntry(
   id: string,
-): { entry: CensusEntry; generatedAt: string; history: HistoryPoint[] } | null {
+): { entry: CensusEntry; generatedAt: string; history: HistoryPoint[]; changes: DatedChange[] } | null {
   try {
     const entry = getCensusEntry(id);
     return entry
-      ? { entry, generatedAt: getCensusSummary().generatedAt, history: getServerHistory(id) }
+      ? { entry, generatedAt: getCensusSummary().generatedAt, history: getServerHistory(id), changes: getServerChanges(id) }
       : null;
   } catch (error) {
     console.error(`Failed to read census entry for ${id}:`, error);
@@ -279,7 +280,7 @@ export default async function ServerPage({ params }: ServerPageProps) {
       )}
 
       {/* Result from the last registry census */}
-      {census && <CensusSnapshot entry={census.entry} generatedAt={census.generatedAt} history={census.history} />}
+      {census && <CensusSnapshot entry={census.entry} generatedAt={census.generatedAt} history={census.history} changes={census.changes} />}
 
       {/* Quality Report — auto-scans the live endpoint */}
       {/* The census already measured this server, so a live scan waits for a click */}

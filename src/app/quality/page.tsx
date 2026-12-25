@@ -178,6 +178,9 @@ export default function QualityPage() {
             className="text-primary hover:underline underline-offset-4"
           >
             Read the December 2026 report →
+          </Link>{" "}
+          <Link href="/changes" className="text-primary hover:underline underline-offset-4">
+            What changed this week →
           </Link>
         </p>
       </div>
