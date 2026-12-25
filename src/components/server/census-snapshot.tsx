@@ -183,7 +183,7 @@ export function CensusSnapshot({
           <Link href="/quality" className="text-primary hover:underline underline-offset-4">
             registry census
           </Link>{" "}
-          on {date}. The live report below re-scans the server now.
+          on {date}. Scan it again below for the full list of findings.
         </p>
       </div>
 

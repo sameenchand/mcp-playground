@@ -1,4 +1,4 @@
-import { apiResponse, apiError, corsOptions } from "@/lib/api-helpers";
+import { apiResponse, apiError, corsOptions, CACHE_UNTIL_DEPLOY } from "@/lib/api-helpers";
 import { checkRateLimit, getClientIp } from "@/lib/api-security";
 import { getCensusSummary } from "@/lib/census";
 
@@ -17,7 +17,7 @@ export function GET(req: Request) {
   }
 
   try {
-    return apiResponse({ summary: getCensusSummary() });
+    return apiResponse({ summary: getCensusSummary() }, 200, CACHE_UNTIL_DEPLOY);
   } catch (err) {
     console.error("[api/v1/census/summary]", err);
     return apiError("Census data is unavailable.", "CENSUS_ERROR", 500);

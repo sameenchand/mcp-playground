@@ -37,6 +37,16 @@ function findCensusEntry(
   }
 }
 
+// A server page changes when the registry entry or the weekly census does, so
+// render each one once and serve it from the cache instead of on every visit.
+// Each deploy (and so each census sync) clears the cache.
+export const revalidate = 86400;
+export const dynamicParams = true;
+
+export function generateStaticParams(): Array<{ id: string }> {
+  return [];
+}
+
 interface ServerPageProps {
   params: Promise<{ id: string }>;
 }
@@ -204,7 +214,7 @@ export default async function ServerPage({ params }: ServerPageProps) {
             <CopyButton value={server.remoteUrl!} />
           </div>
           <div className="mb-4">
-            <ServerHealth url={server.remoteUrl!} />
+            <ServerHealth url={server.remoteUrl!} auto={!census} />
           </div>
 
           {/* Auth requirements */}
@@ -272,7 +282,8 @@ export default async function ServerPage({ params }: ServerPageProps) {
       {census && <CensusSnapshot entry={census.entry} generatedAt={census.generatedAt} history={census.history} />}
 
       {/* Quality Report — auto-scans the live endpoint */}
-      {hasRemote && <ServerQualityPanel url={server.remoteUrl!} />}
+      {/* The census already measured this server, so a live scan waits for a click */}
+      {hasRemote && <ServerQualityPanel url={server.remoteUrl!} auto={!census} />}
 
       {/* Local Package section */}
       {(npmPackage ?? pypiPackage ?? !hasRemote) && (
