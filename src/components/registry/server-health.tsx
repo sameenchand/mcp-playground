@@ -6,35 +6,44 @@ import type { HealthResult } from "@/app/api/mcp/health/route";
 
 interface ServerHealthProps {
   url: string;
+  /** Check as soon as the page loads. When false, the visitor starts the check. */
+  auto?: boolean;
 }
 
-export function ServerHealth({ url }: ServerHealthProps) {
+export function ServerHealth({ url, auto = true }: ServerHealthProps) {
   const [result, setResult] = useState<HealthResult | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [started, setStarted] = useState(auto);
+  const loading = started && result === null;
 
   useEffect(() => {
+    if (!started) return;
     let cancelled = false;
-    setLoading(true);
 
     fetch(`/api/mcp/health?url=${encodeURIComponent(url)}`)
       .then((r) => r.json())
       .then((data) => {
-        if (!cancelled) {
-          setResult(data as HealthResult);
-          setLoading(false);
-        }
+        if (!cancelled) setResult(data as HealthResult);
       })
       .catch(() => {
-        if (!cancelled) {
-          setResult({ status: "down", latencyMs: 0 });
-          setLoading(false);
-        }
+        if (!cancelled) setResult({ status: "down", latencyMs: 0 });
       });
 
     return () => {
       cancelled = true;
     };
-  }, [url]);
+  }, [url, started]);
+
+  if (!started) {
+    return (
+      <button
+        onClick={() => setStarted(true)}
+        className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground underline-offset-4 hover:underline"
+      >
+        <Wifi className="h-3.5 w-3.5" />
+        Check if it is online now
+      </button>
+    );
+  }
 
   if (loading) {
     return (

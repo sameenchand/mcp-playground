@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { apiResponse, apiError, corsOptions } from "@/lib/api-helpers";
+import { apiResponse, apiError, corsOptions, CACHE_UNTIL_DEPLOY } from "@/lib/api-helpers";
 import { checkRateLimit, getClientIp } from "@/lib/api-security";
 import { CENSUS_STATUSES, GRADES, getCensusEntry, getCensusSummary, queryCensus } from "@/lib/census";
 import { getServerHistory } from "@/lib/census-history";
@@ -51,7 +51,7 @@ export function GET(req: Request) {
       if (!server) {
         return apiError(`Server "${name}" is not in the census.`, "NOT_FOUND", 404);
       }
-      return apiResponse({ server, history: getServerHistory(name), generatedAt });
+      return apiResponse({ server, history: getServerHistory(name), generatedAt }, 200, CACHE_UNTIL_DEPLOY);
     }
 
     const page = queryCensus(query);
@@ -64,7 +64,7 @@ export function GET(req: Request) {
         hasMore: page.hasMore,
       },
       generatedAt,
-    });
+    }, 200, CACHE_UNTIL_DEPLOY);
   } catch (err) {
     console.error("[api/v1/census]", err);
     return apiError("Census data is unavailable.", "CENSUS_ERROR", 500);

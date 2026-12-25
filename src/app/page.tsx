@@ -19,7 +19,8 @@ import {
   BarChart3,
   GitBranch,
 } from "lucide-react";
-export const dynamic = "force-dynamic";
+// Rebuilt at most every ten minutes instead of on every visit.
+export const revalidate = 600;
 
 import { fetchServers } from "@/lib/registry-api";
 import { curatedServers } from "@/lib/featured-servers";

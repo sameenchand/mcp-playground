@@ -142,7 +142,8 @@ export async function fetchServerById(id: string): Promise<MCPServer | null> {
     const encoded = encodeURIComponent(id);
     const res = await fetch(
       `${REGISTRY_BASE}/v0.1/servers/${encoded}/versions/latest`,
-      { next: { revalidate: 300 } },
+      // One server's entry rarely changes; an hour keeps its page cached that long
+      { next: { revalidate: 3600 } },
     );
     if (!res.ok) {
       if (res.status === 404) return null;

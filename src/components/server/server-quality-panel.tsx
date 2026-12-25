@@ -13,7 +13,7 @@ type ScanState =
   | { status: "done"; report: LintReport; inspect: InspectResult }
   | { status: "error"; message: string };
 
-export function ServerQualityPanel({ url }: { url: string }) {
+export function ServerQualityPanel({ url, auto = true }: { url: string; /** Scan as soon as the page loads. */ auto?: boolean }) {
   const [state, setState] = useState<ScanState>({ status: "idle" });
 
   const runScan = async () => {
@@ -50,7 +50,7 @@ export function ServerQualityPanel({ url }: { url: string }) {
 
   // Auto-scan on mount
   useEffect(() => {
-    runScan();
+    if (auto) runScan();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [url]);
 
@@ -71,6 +71,22 @@ export function ServerQualityPanel({ url }: { url: string }) {
           </button>
         )}
       </div>
+
+      {/* Waiting for the visitor */}
+      {state.status === "idle" && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/40 bg-muted/10 px-5 py-5">
+          <p className="text-sm text-muted-foreground">
+            Connect to this server now and list every finding, tool by tool.
+          </p>
+          <button
+            onClick={runScan}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-border/50 text-foreground hover:bg-muted/50 transition-colors"
+          >
+            <RefreshCw className="h-3 w-3" />
+            Scan now
+          </button>
+        </div>
+      )}
 
       {/* Scanning */}
       {state.status === "scanning" && (
