@@ -166,3 +166,25 @@ describe("ruleDocsHref", () => {
     expect(ruleDocsHref("made-up")).toBeNull();
   });
 });
+
+describe("directory hints", () => {
+  const hinted: CensusRow[] = [
+    { name: "a/full", host: "a.example", status: "ok", tools: 2, grade: "A", score: 95, hints: { titled: 2, behaviour: 2, output: 0 } },
+    { name: "b/part", host: "b.example", status: "ok", tools: 3, grade: "B", score: 80, hints: { titled: 1, behaviour: 3, output: 3 } },
+    { name: "c/none", host: "c.example", status: "ok", tools: 0, grade: "A", score: 100 },
+  ];
+
+  it("counts servers that carry each hint on every tool", () => {
+    const summary = buildSummary({ ...data, rows: hinted });
+    expect(summary.directory).toEqual({ servers: 2, titled: 1, behaviour: 2, output: 1 });
+  });
+
+  it("leaves the summary field out when no run recorded hints", () => {
+    expect(buildSummary(data).directory).toBeUndefined();
+  });
+
+  it("passes hints through to the public entry", () => {
+    expect(toEntry(hinted[0]!).hints).toEqual({ titled: 2, behaviour: 2, output: 0 });
+    expect(toEntry(hinted[2]!).hints).toBeUndefined();
+  });
+});
