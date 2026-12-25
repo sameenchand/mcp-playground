@@ -113,7 +113,8 @@ export default function ApiDocsPage() {
           The census is also an MCP server at <code className="text-xs bg-muted/50 px-1.5 py-0.5 rounded">{SITE_URL}/mcp</code>{" "}
           (Streamable HTTP, no key). Its tools are <code className="text-xs bg-muted/50 px-1 py-0.5 rounded">get_server_grade</code>,{" "}
           <code className="text-xs bg-muted/50 px-1 py-0.5 rounded">search_servers</code>,{" "}
-          <code className="text-xs bg-muted/50 px-1 py-0.5 rounded">census_summary</code> and{" "}
+          <code className="text-xs bg-muted/50 px-1 py-0.5 rounded">census_summary</code>,{" "}
+          <code className="text-xs bg-muted/50 px-1 py-0.5 rounded">get_server_changes</code> and{" "}
           <code className="text-xs bg-muted/50 px-1 py-0.5 rounded">lint_server</code>, so an agent can check a server
           before it installs one. Live lints are limited to 10 per minute per IP.
         </p>
@@ -471,6 +472,9 @@ export default function ApiDocsPage() {
           <Param name="offset" type="number">
             Number of results to skip. Default 0.
           </Param>
+          <Param name="distinct" type="string">
+            Set to <code className="text-xs bg-muted/50 px-1 py-0.5 rounded">site</code> to keep only the best-ranked server from each site. Some sites publish thousands of near-identical servers.
+          </Param>
         </div>
 
         <h4 className="text-xs font-semibold text-foreground mb-2">
@@ -522,6 +526,73 @@ curl "${BASE}/api/v1/census?name=com.example/server"`}
           <code className="text-xs bg-muted/50 px-1 py-0.5 rounded">tokens</code> is the estimated cost of loading the server&apos;s tool definitions.{" "}
           <code className="text-xs bg-muted/50 px-1 py-0.5 rounded">rules</code> maps each lint rule to the number of times it fired. Registry-wide totals are at{" "}
           <code className="text-xs bg-muted/50 px-1 py-0.5 rounded">/api/v1/census/summary</code>.
+        </p>
+      </Endpoint>
+
+      {/* Census changes endpoint */}
+      <Endpoint
+        method="GET"
+        path="/api/v1/census/changes"
+        description="What servers changed between census runs. Each run fingerprints every tool's description and input schema, and the next run reports the tools each server added, removed, reworded or reshaped. Without a name it returns the latest comparison; with a name, that server's changes in every kept run."
+      >
+        <h4 className="text-xs font-semibold text-foreground mb-2">
+          Query parameters
+        </h4>
+        <div className="divide-y divide-border/30 mb-4">
+          <Param name="name" type="string">
+            Return one server&apos;s changes by its registry name, newest first.
+          </Param>
+          <Param name="limit" type="number">
+            Servers per list in the latest comparison. Default 25, max 100.
+          </Param>
+        </div>
+
+        <h4 className="text-xs font-semibold text-foreground mb-2">
+          Example request
+        </h4>
+        <CodeBlock
+          language="bash"
+          code={`# The latest comparison
+curl "${BASE}/api/v1/census/changes"
+
+# One server
+curl "${BASE}/api/v1/census/changes?name=com.example/server"`}
+        />
+
+        <h4 className="text-xs font-semibold text-foreground mt-4 mb-2">
+          Example response for one server
+        </h4>
+        <CodeBlock
+          code={JSON.stringify(
+            {
+              ok: true,
+              name: "com.example/server",
+              changes: [
+                {
+                  date: "2026-12-28",
+                  from: "2026-12-25",
+                  change: {
+                    name: "com.example/server",
+                    added: ["delete_record"],
+                    reworded: ["search"],
+                    counts: [1, 0, 1, 0],
+                    acts: ["delete_record"],
+                    version: ["1.4.0", "1.4.0"],
+                  },
+                },
+              ],
+              _meta: { api: "v1", docs: `${BASE}/docs/api` },
+            },
+            null,
+            2,
+          )}
+        />
+        <p className="text-xs text-muted-foreground mt-3">
+          <code className="text-xs bg-muted/50 px-1 py-0.5 rounded">counts</code> holds the number of tools added, removed, reworded and reshaped, in that order; the name lists are cut off at 12.{" "}
+          <code className="text-xs bg-muted/50 px-1 py-0.5 rounded">acts</code> lists added tools whose names suggest an action such as delete, send or run.{" "}
+          <code className="text-xs bg-muted/50 px-1 py-0.5 rounded">version</code> is the version the server reported before and after, and{" "}
+          <code className="text-xs bg-muted/50 px-1 py-0.5 rounded">access</code> appears when a server started or stopped asking for credentials. Before two runs exist to compare, the latest comparison is{" "}
+          <code className="text-xs bg-muted/50 px-1 py-0.5 rounded">{"{ run: null }"}</code>.
         </p>
       </Endpoint>
 
