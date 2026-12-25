@@ -15,9 +15,10 @@ The latest census (${day}) contacted ${num(summary.registry.scanned)} servers an
 
 ## For agents
 
-- [MCP server](${base}/mcp): Streamable HTTP, no auth. Tools: get_server_grade, search_servers, census_summary, lint_server.
+- [MCP server](${base}/mcp): Streamable HTTP, no auth. Tools: get_server_grade, get_server_changes, search_servers, census_summary, lint_server.
 - [Census API](${base}/api/v1/census): GET ?name=<registry name> for one server and its grade history; GET ?q=&grade=&sort=&limit= to search.
 - [Census summary](${base}/api/v1/census/summary): grade distribution, context cost and the most common problems.
+- [Change log](${base}/api/v1/census/changes): what servers changed since the last run; GET ?name=<registry name> for one server.
 - [Live lint](${base}/api/v1/lint): GET ?url=<server url> grades a public MCP endpoint now.
 
 ## Docs

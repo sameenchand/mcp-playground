@@ -72,6 +72,14 @@ describe("toEntry", () => {
   });
 });
 
+describe("toEntry sign-in status", () => {
+  it("keeps the sign-in result for servers that ask for credentials", () => {
+    const row: CensusRow = { name: "x/y", host: "y.dev", status: "auth-required", auth: "partial", authGaps: ["no-pkce"] };
+    expect(toEntry(row)).toEqual({ name: "x/y", host: "y.dev", status: "auth-required", auth: "partial", authGaps: ["no-pkce"] });
+    expect(toEntry({ name: "x/z", host: "z.dev", status: "auth-required" })).toEqual({ name: "x/z", host: "z.dev", status: "auth-required" });
+  });
+});
+
 describe("queryRows", () => {
   it("returns graded servers by score, cheaper servers first on ties", () => {
     const page = queryRows(rows);

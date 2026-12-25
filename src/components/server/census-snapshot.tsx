@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { ClipboardCheck } from "lucide-react";
 import { CopyButton } from "@/components/ui/copy-button";
-import { STATUS_LABELS, ruleDocsHref, ruleLabel, type CensusEntry, type Grade } from "@/lib/census";
+import { AUTH_GAP_LABELS, AUTH_LABELS, STATUS_LABELS, ruleDocsHref, ruleLabel, type CensusEntry, type Grade } from "@/lib/census";
+import { describeChange, keptVersion, type DatedChange } from "@/lib/census-changes";
 import type { HistoryPoint } from "@/lib/census-history";
 import { SITE_URL } from "@/lib/site";
 
@@ -87,15 +88,49 @@ function GradeHistory({ history }: { history: HistoryPoint[] }) {
   );
 }
 
+/** What the server changed between census runs, newest first. */
+function ChangeHistory({ changes }: { changes: DatedChange[] }) {
+  if (changes.length === 0) return null;
+  return (
+    <div className="mt-5 border-t border-border/30 pt-4">
+      <p className="text-xs font-medium text-foreground mb-2">
+        Changes between census runs{" "}
+        <Link href="/changes" className="font-normal text-primary hover:underline underline-offset-4">
+          all servers →
+        </Link>
+      </p>
+      <ul className="space-y-2">
+        {changes.slice(0, 6).map(({ date, change }) => {
+          const names = [...(change.added ?? []).map((n) => `+${n}`), ...(change.removed ?? []).map((n) => `−${n}`)];
+          return (
+            <li key={date} className="text-sm">
+              <span className="text-xs text-muted-foreground/70 tabular-nums mr-2">{shortDate(date)}</span>
+              <span className="text-muted-foreground">
+                {describeChange(change).replace(/^./, (x) => x.toUpperCase())}
+                {keptVersion(change) && `, still reporting version ${change.version![1]}`}.
+              </span>
+              {names.length > 0 && (
+                <p className="font-mono text-[11px] text-muted-foreground/70 mt-0.5 break-all">{names.join("  ")}</p>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 /** The server's result from the last registry census, rendered on the server. */
 export function CensusSnapshot({
   entry,
   generatedAt,
   history = [],
+  changes = [],
 }: {
   entry: CensusEntry;
   generatedAt: string;
   history?: HistoryPoint[];
+  changes?: DatedChange[];
 }) {
   const date = formatDate(generatedAt);
 
@@ -108,6 +143,22 @@ export function CensusSnapshot({
         </h2>
         <div className="rounded-xl border border-border/40 bg-muted/10 px-5 py-4">
           <p className="text-sm text-foreground">Not graded: {STATUS_LABELS[entry.status].toLowerCase()}.</p>
+          {entry.auth && (
+            <div className="mt-3">
+              <p className="text-sm text-foreground">Signing in: {AUTH_LABELS[entry.auth].toLowerCase()}.</p>
+              {(entry.authGaps?.length ?? 0) > 0 && (
+                <ul className="mt-1.5 list-disc pl-5 text-xs text-muted-foreground space-y-0.5">
+                  {entry.authGaps!.map((gap) => (
+                    <li key={gap}>{AUTH_GAP_LABELS[gap] ?? gap}</li>
+                  ))}
+                </ul>
+              )}
+              <p className="text-xs text-muted-foreground mt-1.5">
+                Read from the server&apos;s public OAuth discovery documents. No sign-in was attempted.
+              </p>
+            </div>
+          )}
+          <ChangeHistory changes={changes} />
           <p className="text-xs text-muted-foreground mt-1">
             Result from the{" "}
             <Link href="/quality" className="text-primary hover:underline underline-offset-4">
@@ -162,6 +213,7 @@ export function CensusSnapshot({
         </div>
 
         <GradeHistory history={history} />
+        <ChangeHistory changes={changes} />
 
         {rules.length > 0 ? (
           <ul className="mt-5 space-y-1.5 border-t border-border/30 pt-4">

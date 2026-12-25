@@ -1,6 +1,7 @@
 /**
- * Refreshes src/data/census.json.gz and src/data/census-history.json.gz
- * from the mcpx repository.
+ * Refreshes src/data/census.json.gz, src/data/census-history.json.gz and,
+ * when one has been published, src/data/census-changes.json.gz from the
+ * mcpx repository.
  *
  * Run: pnpm sync-census
  *
@@ -17,6 +18,7 @@ import { gunzipSync } from "node:zlib";
 const SOURCE_BASE = "https://raw.githubusercontent.com/sameenchand/mcpx/main/census/data";
 const TARGET = path.join(process.cwd(), "src", "data", "census.json.gz");
 const HISTORY_TARGET = path.join(process.cwd(), "src", "data", "census-history.json.gz");
+const CHANGES_TARGET = path.join(process.cwd(), "src", "data", "census-changes.json.gz");
 
 interface History {
   runs?: unknown;
@@ -67,6 +69,22 @@ async function main(): Promise<void> {
     `Census from ${snapshot.generatedAt.slice(0, 10)} with ${snapshot.rows.length.toLocaleString("en-US")} servers written to src/data/census.json.gz`,
   );
   console.log(`History with ${history.runs.length} runs written to src/data/census-history.json.gz`);
+
+  // The change log only exists once the census has compared two runs
+  let rawChanges: Buffer | null = null;
+  try {
+    rawChanges = await readSource(process.argv[2], "changes.json.gz");
+  } catch {
+    console.log("No change log published yet. Skipped.");
+  }
+  if (rawChanges) {
+    const changes = JSON.parse(gunzipSync(rawChanges).toString("utf8")) as { runs?: unknown; changes?: unknown };
+    if (!Array.isArray(changes.runs) || typeof changes.changes !== "object" || changes.changes === null) {
+      throw new Error("The change log file is not a census change log");
+    }
+    writeFileSync(CHANGES_TARGET, rawChanges);
+    console.log(`Change log with ${changes.runs.length} runs written to src/data/census-changes.json.gz`);
+  }
 }
 
 main().catch((error: unknown) => {

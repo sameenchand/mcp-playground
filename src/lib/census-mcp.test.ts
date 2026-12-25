@@ -19,7 +19,7 @@ describe("census MCP server", () => {
   it("earns an A from its own linter", async () => {
     const client = await connect();
     const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name).sort()).toEqual(["census_summary", "get_server_grade", "lint_server", "search_servers"]);
+    expect(tools.map((t) => t.name).sort()).toEqual(["census_summary", "get_server_changes", "get_server_grade", "lint_server", "search_servers"]);
     const report = lintMcpServer({
       url: "test",
       serverInfo: { name: "mcp-playground-census", version: "1.0.0" },
@@ -29,6 +29,22 @@ describe("census MCP server", () => {
       prompts: [],
     } as never);
     expect(report.grade).toBe("A");
+  });
+
+  it("answers get_server_changes for a known server and refuses an unknown one", async () => {
+    const client = await connect();
+    const { tools } = await client.listTools();
+    expect(tools.find((t) => t.name === "get_server_changes")!.description!.length).toBeLessThanOrEqual(300);
+
+    const known = queryCensus({ limit: 1 }).servers[0]!.name;
+    const ok = await client.callTool({ name: "get_server_changes", arguments: { name: known } });
+    expect(ok.isError).toBeFalsy();
+    const body = JSON.parse((ok.content as Array<{ text: string }>)[0]!.text) as { name: string; changes: unknown[] };
+    expect(body.name).toBe(known);
+    expect(Array.isArray(body.changes)).toBe(true);
+
+    const missing = await client.callTool({ name: "get_server_changes", arguments: { name: "does/not-exist" } });
+    expect(missing.isError).toBe(true);
   });
 
   it("returns a server's grade and explains a miss", async () => {
