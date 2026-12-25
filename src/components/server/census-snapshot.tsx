@@ -120,6 +120,33 @@ function ChangeHistory({ changes }: { changes: DatedChange[] }) {
   );
 }
 
+/** What client directory reviews ask of each tool, and how many of this server's tools have it. */
+function DirectoryReadiness({ entry }: { entry: CensusEntry }) {
+  const total = entry.tools ?? 0;
+  if (!entry.hints || total === 0) return null;
+  const rows: Array<[string, number]> = [
+    ["A display title", entry.hints.titled],
+    ["A read-only or destructive hint", entry.hints.behaviour],
+    ["An output schema", entry.hints.output],
+  ];
+  return (
+    <div className="mt-5 border-t border-border/30 pt-4">
+      <p className="text-xs font-medium text-foreground mb-2">What client directories ask for</p>
+      <ul className="space-y-1.5">
+        {rows.map(([label, count]) => (
+          <li key={label} className="flex items-baseline justify-between gap-3 text-sm">
+            <span className="text-muted-foreground">{label}</span>
+            <span className="text-xs text-muted-foreground/70 tabular-nums shrink-0">
+              {count >= total ? "every tool" : `${num(count)} of ${num(total)} tools`}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="text-xs text-muted-foreground mt-2">Recorded for information. These do not change the grade.</p>
+    </div>
+  );
+}
+
 /** The server's result from the last registry census, rendered on the server. */
 export function CensusSnapshot({
   entry,
@@ -229,6 +256,8 @@ export function CensusSnapshot({
             No problems found.
           </p>
         )}
+
+        <DirectoryReadiness entry={entry} />
 
         <p className="text-xs text-muted-foreground mt-4">
           Measured in the{" "}

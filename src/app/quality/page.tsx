@@ -340,6 +340,32 @@ export default function QualityPage() {
         </div>
       )}
 
+      {summary.directory && (
+        <div className="mb-8">
+          <Panel title="What client directories ask for">
+            <p className="text-sm text-muted-foreground mb-3">
+              Directory reviews ask for a display title and a read-only or destructive hint on every tool. Of the{" "}
+              {num(summary.directory.servers)} graded servers with tools that were checked:
+            </p>
+            <ul className="space-y-1.5 text-sm text-muted-foreground list-disc pl-5">
+              <li>
+                {num(summary.directory.titled)} ({pct(summary.directory.titled, summary.directory.servers)}) give
+                every tool a title
+              </li>
+              <li>
+                {num(summary.directory.behaviour)} ({pct(summary.directory.behaviour, summary.directory.servers)})
+                put a read-only or destructive hint on every tool
+              </li>
+              <li>
+                {num(summary.directory.output)} ({pct(summary.directory.output, summary.directory.servers)}) declare
+                an output schema on every tool
+              </li>
+            </ul>
+            <p className="text-xs text-muted-foreground mt-3">These do not change a server&apos;s grade.</p>
+          </Panel>
+        </div>
+      )}
+
       {/* Leaderboard */}
       <div className="mb-8">
         <h2 className="text-lg font-semibold text-foreground mb-1">Every graded server</h2>

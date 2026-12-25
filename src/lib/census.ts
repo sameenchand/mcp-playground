@@ -46,6 +46,7 @@ export interface CensusRow {
   detail?: string;
   auth?: AuthKind;
   authGaps?: string[];
+  hints?: ToolHints;
 }
 
 export interface CensusData {
@@ -74,6 +75,15 @@ export interface CensusEntry {
   auth?: AuthKind;
   /** What such a client would be missing. */
   authGaps?: string[];
+  /** How many of the server's tools carry what client directory reviews ask for. */
+  hints?: ToolHints;
+}
+
+/** Tools that have a display title, a read-only or destructive hint, and an output schema. */
+export interface ToolHints {
+  titled: number;
+  behaviour: number;
+  output: number;
 }
 
 export type AuthKind = "oauth" | "partial" | "manual";
@@ -113,6 +123,12 @@ export interface CensusSummary {
   tools: Quantiles;
   /** Servers whose tool definitions cost more than 10,000 tokens. */
   over10kTokens: number;
+  /**
+   * Of the graded servers with tools that were checked for it, how many have a
+   * title, a behaviour hint or an output schema on every tool. Absent until a
+   * census run records it.
+   */
+  directory?: { servers: number; titled: number; behaviour: number; output: number };
   /** Quality rules, most common first. Security rules are reported separately. */
   rules: Array<{ rule: string; servers: number }>;
   security: {
@@ -292,6 +308,7 @@ export function toEntry(row: CensusRow): CensusEntry {
     errors: row.errors ?? 0,
     warnings: row.warnings ?? 0,
     rules,
+    ...(row.hints ? { hints: row.hints } : {}),
   };
 }
 
@@ -312,7 +329,16 @@ export function buildSummary(data: CensusData): CensusSummary {
   let withSecurity = 0;
   let over10kTokens = 0;
 
+  const directory = { servers: 0, titled: 0, behaviour: 0, output: 0 };
+
   for (const r of ok) {
+    const tools = r.tools ?? 0;
+    if (r.hints && tools > 0) {
+      directory.servers += 1;
+      if (r.hints.titled >= tools) directory.titled += 1;
+      if (r.hints.behaviour >= tools) directory.behaviour += 1;
+      if (r.hints.output >= tools) directory.output += 1;
+    }
     grades[isGrade(r.grade) ? r.grade : "F"] += 1;
     if ((r.tokens ?? 0) > 10_000) over10kTokens += 1;
 
@@ -344,6 +370,7 @@ export function buildSummary(data: CensusData): CensusSummary {
     tokens: quantiles(ok.map((r) => r.tokens ?? 0)),
     tools: quantiles(ok.map((r) => r.tools ?? 0)),
     over10kTokens,
+    ...(directory.servers > 0 ? { directory } : {}),
     rules: ranked.filter((r) => !isSecurityRule(r.rule)),
     security: {
       servers: withSecurity,
