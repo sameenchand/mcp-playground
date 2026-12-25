@@ -349,7 +349,13 @@ export function queryRows(rows: CensusRow[], query: CensusQuery = {}): CensusPag
     if (sort === "name") return sign * a.name.localeCompare(b.name);
     const diff = sortValue(a, sort) - sortValue(b, sort);
     if (diff !== 0) return sign * diff;
-    // Tie-break: servers that expose tools come first, then the cheaper one to load.
+    // Tie-break. By score, the server that holds it across more tools comes
+    // first: a perfect score on thirty tools says more than one on a single
+    // tool. Other orders fall back to the cheaper server to load.
+    if (sort === "score") {
+      const tools = (b.tools ?? 0) - (a.tools ?? 0);
+      if (tools !== 0) return tools;
+    }
     const empty = Number((a.tools ?? 0) === 0) - Number((b.tools ?? 0) === 0);
     return empty || (a.tokens ?? 0) - (b.tokens ?? 0) || a.name.localeCompare(b.name);
   });

@@ -81,16 +81,16 @@ describe("toEntry sign-in status", () => {
 });
 
 describe("queryRows", () => {
-  it("returns graded servers by score, cheaper servers first on ties", () => {
+  it("returns graded servers by score, the one with more tools first on ties", () => {
     const page = queryRows(rows);
-    expect(page.servers.map((s) => s.name)).toEqual(["a/alpha", "c/gamma", "b/beta"]);
+    expect(page.servers.map((s) => s.name)).toEqual(["c/gamma", "a/alpha", "b/beta"]);
     expect(page.total).toBe(3);
     expect(page.hasMore).toBe(false);
   });
 
   it("ranks servers without tools after equally scored servers that have some", () => {
     const empty: CensusRow = { name: "0/empty", host: "empty.dev", status: "ok", grade: "A", score: 100, tokens: 0, tools: 0 };
-    expect(queryRows([empty, ...rows]).servers.map((s) => s.name)).toEqual(["a/alpha", "c/gamma", "0/empty", "b/beta"]);
+    expect(queryRows([empty, ...rows]).servers.map((s) => s.name)).toEqual(["c/gamma", "a/alpha", "0/empty", "b/beta"]);
   });
 
   it("filters by grade, status and search text", () => {
