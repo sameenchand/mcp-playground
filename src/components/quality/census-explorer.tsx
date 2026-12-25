@@ -55,6 +55,8 @@ export function CensusExplorer({
   const [sort, setSort] = useState<CensusSortKey>("score");
   const [dir, setDir] = useState<"asc" | "desc">("desc");
   const [offset, setOffset] = useState(0);
+  // On by default: a few sites publish thousands of near-identical servers
+  const [distinct, setDistinct] = useState(true);
 
   const [servers, setServers] = useState<CensusEntry[]>(initial.servers);
   const [total, setTotal] = useState(initial.total);
@@ -87,6 +89,7 @@ export function CensusExplorer({
     });
     if (query) params.set("q", query);
     if (grade) params.set("grade", grade);
+    if (distinct) params.set("distinct", "site");
 
     const run = async () => {
       setLoading(true);
@@ -114,7 +117,7 @@ export function CensusExplorer({
     void run();
 
     return () => controller.abort();
-  }, [query, grade, sort, dir, offset]);
+  }, [query, grade, sort, dir, offset, distinct]);
 
   const changeSort = (key: CensusSortKey) => {
     if (key === sort) {
@@ -176,6 +179,22 @@ export function CensusExplorer({
           ))}
         </div>
       </div>
+
+      <label className="flex items-center gap-2 px-4 py-2.5 border-b border-border/30 text-xs text-muted-foreground cursor-pointer">
+        <input
+          type="checkbox"
+          checked={distinct}
+          onChange={(e) => {
+            setDistinct(e.target.checked);
+            setOffset(0);
+          }}
+          className="h-3.5 w-3.5 accent-current"
+        />
+        Show one server per site
+        <span className="text-muted-foreground/60">
+          · a few sites publish thousands of near-identical servers
+        </span>
+      </label>
 
       {/* Table */}
       <div className="overflow-x-auto">

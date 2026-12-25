@@ -103,6 +103,10 @@ export interface CensusSummary {
   generatedAt: string;
   registry: { activeServers: number; withRemote: number; scanned: number };
   graded: number;
+  /** Distinct sites the graded servers are hosted on. One site can publish thousands of servers. */
+  sites: number;
+  /** Graded servers that sit on a site publishing more than 100 of them. */
+  onLargeSites: number;
   outcomes: Array<{ status: CensusStatus; servers: number }>;
   grades: Record<Grade, number>;
   tokens: Quantiles;
@@ -128,6 +132,8 @@ export interface CensusQuery {
   dir?: "asc" | "desc";
   limit?: number;
   offset?: number;
+  /** Keep only the best-ranked server from each site. */
+  distinct?: boolean;
 }
 
 export interface CensusPage {
@@ -238,6 +244,28 @@ function quantiles(values: number[]): Quantiles {
  * out: they are pattern matches that need a human look, so only the totals
  * are published.
  */
+/** Hosting platforms where each subdomain belongs to a different customer. */
+const SHARED_HOSTING = new Set([
+  "workers.dev", "pages.dev", "vercel.app", "netlify.app", "onrender.com", "railway.app",
+  "fly.dev", "run.app", "herokuapp.com", "supabase.co", "deno.dev", "hf.space", "modal.run",
+  "replit.app", "github.io", "ngrok-free.app", "ngrok.app", "trycloudflare.com", "apify.actor",
+  "azurewebsites.net", "azurecontainerapps.io", "amazonaws.com", "glitch.me", "koyeb.app",
+]);
+
+/**
+ * The site a server belongs to, so that many servers on one provider's
+ * subdomains count as one site. On shared hosting each subdomain is its own site.
+ */
+export function siteOf(host: string): string {
+  const labels = host.replace(/:\d+$/, "").toLowerCase().split(".");
+  if (labels.length <= 2) return labels.join(".");
+  const tail = labels.slice(-2);
+  // Two-level public suffixes such as co.uk and com.au
+  const twoLevel = tail[1]!.length === 2 && tail[0]!.length <= 3;
+  const keep = twoLevel || SHARED_HOSTING.has(tail.join(".")) ? 3 : 2;
+  return labels.slice(-keep).join(".");
+}
+
 export function toEntry(row: CensusRow): CensusEntry {
   const entry: CensusEntry = { name: row.name, host: row.host, status: row.status };
   if (row.status === "auth-required" && row.auth) {
@@ -270,6 +298,12 @@ export function toEntry(row: CensusRow): CensusEntry {
 export function buildSummary(data: CensusData): CensusSummary {
   const ok = data.rows.filter((r) => r.status === "ok");
 
+  const siteSizes = new Map<string, number>();
+  for (const r of ok) {
+    const site = siteOf(r.host);
+    siteSizes.set(site, (siteSizes.get(site) ?? 0) + 1);
+  }
+
   const statusCount = new Map<CensusStatus, number>();
   for (const r of data.rows) statusCount.set(r.status, (statusCount.get(r.status) ?? 0) + 1);
 
@@ -298,6 +332,8 @@ export function buildSummary(data: CensusData): CensusSummary {
     generatedAt: data.generatedAt,
     registry: data.registry,
     graded: ok.length,
+    sites: siteSizes.size,
+    onLargeSites: [...siteSizes.values()].filter((n) => n > 100).reduce((a, b) => a + b, 0),
     outcomes: CENSUS_STATUSES.map((status) => ({
       status,
       servers: statusCount.get(status) ?? 0,
@@ -338,7 +374,7 @@ export function queryRows(rows: CensusRow[], query: CensusQuery = {}): CensusPag
   const offset = Math.max(Math.trunc(query.offset ?? 0) || 0, 0);
   const sign = dir === "asc" ? 1 : -1;
 
-  const matched = rows.filter((r) => {
+  let matched = rows.filter((r) => {
     if (status !== "all" && r.status !== status) return false;
     if (query.grade && r.grade !== query.grade) return false;
     if (q && !r.name.toLowerCase().includes(q) && !r.host.toLowerCase().includes(q)) return false;
@@ -359,6 +395,17 @@ export function queryRows(rows: CensusRow[], query: CensusQuery = {}): CensusPag
     const empty = Number((a.tools ?? 0) === 0) - Number((b.tools ?? 0) === 0);
     return empty || (a.tokens ?? 0) - (b.tokens ?? 0) || a.name.localeCompare(b.name);
   });
+
+  if (query.distinct) {
+    // Already in rank order, so the first server seen from a site is its best
+    const seen = new Set<string>();
+    matched = matched.filter((r) => {
+      const site = siteOf(r.host);
+      if (seen.has(site)) return false;
+      seen.add(site);
+      return true;
+    });
+  }
 
   return {
     servers: matched.slice(offset, offset + limit).map(toEntry),
