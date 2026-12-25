@@ -15,12 +15,13 @@ const querySchema = z.object({
   dir: z.enum(["asc", "desc"]).optional(),
   limit: z.coerce.number().int().min(1).max(100).optional(),
   offset: z.coerce.number().int().min(0).optional(),
+  distinct: z.enum(["site"]).optional(),
 });
 
 /**
  * GET /api/v1/census
  * GET /api/v1/census?name=<REGISTRY_NAME>
- * GET /api/v1/census?q=<SEARCH>&grade=<A-F>&sort=<KEY>&limit=<N>&offset=<N>
+ * GET /api/v1/census?q=<SEARCH>&grade=<A-F>&sort=<KEY>&limit=<N>&offset=<N>&distinct=site
  *
  * Quality grades from the registry census: every remote server in the
  * official MCP registry, contacted once and graded with the schema linter.
@@ -43,7 +44,7 @@ export function GET(req: Request) {
   }
 
   try {
-    const { name, ...query } = parsed.data;
+    const { name, distinct, ...query } = parsed.data;
     const { generatedAt } = getCensusSummary();
 
     if (name) {
@@ -54,7 +55,7 @@ export function GET(req: Request) {
       return apiResponse({ server, history: getServerHistory(name), generatedAt }, 200, CACHE_UNTIL_DEPLOY);
     }
 
-    const page = queryCensus(query);
+    const page = queryCensus({ ...query, distinct: distinct === "site" });
     return apiResponse({
       servers: page.servers,
       pagination: {

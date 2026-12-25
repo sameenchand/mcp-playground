@@ -6,6 +6,7 @@ import {
   queryCensus,
   queryRows,
   ruleDocsHref,
+  siteOf,
   toEntry,
   type CensusData,
   type CensusRow,
@@ -62,6 +63,21 @@ describe("buildSummary", () => {
   });
 });
 
+describe("siteOf", () => {
+  it("groups a provider's subdomains but keeps shared hosting apart", () => {
+    expect(siteOf("api.example.io")).toBe("example.io");
+    expect(siteOf("a.b.example.co.uk")).toBe("example.co.uk");
+    expect(siteOf("one.workers.dev")).toBe("one.workers.dev");
+    expect(siteOf("example.com:8443")).toBe("example.com");
+  });
+
+  it("is counted in the summary", () => {
+    const summary = buildSummary(data);
+    expect(summary.sites).toBe(3);
+    expect(summary.onLargeSites).toBe(0);
+  });
+});
+
 describe("toEntry", () => {
   it("never exposes per-server security matches or internal detail", () => {
     const beta = toEntry(rows[1]!);
@@ -104,6 +120,19 @@ describe("queryRows", () => {
     expect(page.servers[0]?.name).toBe("b/beta");
     expect(page.hasMore).toBe(true);
     expect(queryRows(rows, { sort: "tokens", dir: "asc", limit: 1 }).servers[0]?.name).toBe("a/alpha");
+  });
+
+  it("keeps the best server from each site when asked", () => {
+    const more: CensusRow[] = [
+      ...rows,
+      { name: "f/alpha-two", host: "api.alpha.dev", status: "ok", grade: "B", score: 80, tokens: 100, tools: 2 },
+      { name: "g/shared-a", host: "a.workers.dev", status: "ok", grade: "C", score: 60, tokens: 100, tools: 1 },
+      { name: "h/shared-b", host: "b.workers.dev", status: "ok", grade: "C", score: 61, tokens: 100, tools: 1 },
+    ];
+    const page = queryRows(more, { distinct: true });
+    expect(page.servers.map((s) => s.name)).toEqual(["c/gamma", "a/alpha", "h/shared-b", "g/shared-a", "b/beta"]);
+    expect(page.total).toBe(5);
+    expect(queryRows(more).total).toBe(6);
   });
 
   it("clamps limit and offset", () => {

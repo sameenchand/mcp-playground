@@ -152,7 +152,7 @@ function MoverList({ title, movers }: { title: string; movers: Mover[] }) {
 
 export default function QualityPage() {
   const summary = getCensusSummary();
-  const firstPage = queryCensus({ limit: 25 });
+  const firstPage = queryCensus({ limit: 25, distinct: true });
   const { graded, registry } = summary;
   const movers = getCensusMovers();
 
@@ -195,7 +195,7 @@ export default function QualityPage() {
         <Stat
           label="Answered and graded"
           value={num(graded)}
-          note={`${pct(graded, registry.scanned)} of servers contacted`}
+          note={`${pct(graded, registry.scanned)} of servers contacted, on ${num(summary.sites)} sites`}
         />
         <Stat
           label="Undocumented parameters"
@@ -352,6 +352,11 @@ export default function QualityPage() {
       {/* Method */}
       <Panel title="Method and limits">
         <ul className="space-y-1.5 text-sm text-muted-foreground list-disc pl-5">
+          <li>
+            The {num(graded)} graded servers are hosted on {num(summary.sites)} distinct sites, and{" "}
+            {num(summary.onLargeSites)} of them ({pct(summary.onLargeSites, graded)}) come from sites that each
+            publish more than 100. The leaderboard shows one server per site unless you turn that off.
+          </li>
           <li>One connection attempt per server from a single location. A server that was down at that moment counts as unreachable.</li>
           <li>Servers that need sign-in could not be graded, so the grades describe open servers only.</li>
           <li>Servers distributed only as packages (npm, PyPI, Docker) are not in this run.</li>
